@@ -1,0 +1,9 @@
+context,size_bin,balls,recall
+in_flight,"[0, 30)",1,0.0
+in_flight,"[30, 50)",20,0.35
+in_flight,"[50, 80)",41,0.4878048780487805
+in_flight,"[80, 10000)",4,0.75
+near_person,"[0, 30)",1,0.0
+near_person,"[30, 50)",7,0.0
+near_person,"[50, 80)",57,0.3157894736842105
+near_person,"[80, 10000)",4,0.75

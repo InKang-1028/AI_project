@@ -1,0 +1,53 @@
+{
+  "shots": 39,
+  "made": 38,
+  "shots_with_outcome": 39,
+  "has_lateral": true,
+  "trends_reliable": true,
+  "means": {
+    "launch_angle_deg": 53.6758925006138,
+    "entry_angle_deg": 48.441284729548954,
+    "depth": 0.0027374977620331364,
+    "lateral": -0.004605631228028069,
+    "apex_height": 4.043980120360915,
+    "release_speed": 6.627294000186666
+  },
+  "what_if": {
+    "depth": {
+      "p_before": 0.7623538196760159,
+      "p_after": 0.9048387016466878,
+      "gain": 0.14248488197067188,
+      "shots": 39
+    },
+    "arc": {
+      "p_before": 0.7623538196760159,
+      "p_after": 0.7003840417221204,
+      "gain": -0.061969777953895466,
+      "shots": 39
+    },
+    "lateral": {
+      "p_before": 0.7623538196760159,
+      "p_after": 0.8460874915744308,
+      "gain": 0.08373367189841485,
+      "shots": 39
+    }
+  },
+  "findings": [
+    {
+      "key": "lateral",
+      "title": "Scattered left / right",
+      "detail": "The typical shot is fine (-0 cm), but 13% of your shots were clearly left, 18% clearly right (NBA shots overall: 25% outside the made range). Tip: the typical shot is fine, the shots are not repeatable - slow, identical routine.",
+      "gain": 0.08373367189841485,
+      "mean_m": -0.004605631228028069,
+      "left_share": 0.1282051282051282,
+      "right_share": 0.1794871794871795
+    },
+    {
+      "key": "arc",
+      "title": "Arc too high",
+      "detail": "Typical (median) entry angle 48 deg (made NBA free throws: 44-48 deg). A very high arc needs more power and is harder to control. Tip: flatten slightly.",
+      "gain": -0.061969777953895466,
+      "mean_entry_angle_deg": 48.441284729548954
+    }
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "shots": 39,
+  "made": 19,
+  "shots_with_outcome": 39,
+  "has_lateral": true,
+  "trends_reliable": true,
+  "means": {
+    "launch_angle_deg": 53.33167962067876,
+    "entry_angle_deg": 48.27714858976488,
+    "depth": -0.06602070763593915,
+    "lateral": -0.013887593331899248,
+    "apex_height": 4.124693554129442,
+    "release_speed": 6.846295984491666
+  },
+  "what_if": {
+    "depth": {
+      "p_before": 0.42861200817678663,
+      "p_after": 0.6855241536215366,
+      "gain": 0.25691214544475,
+      "shots": 39
+    },
+    "arc": {
+      "p_before": 0.42861200817678663,
+      "p_after": 0.4415763808405976,
+      "gain": 0.012964372663810952,
+      "shots": 39
+    },
+    "lateral": {
+      "p_before": 0.42861200817678663,
+      "p_after": 0.5709752732416816,
+      "gain": 0.142363265064895,
+      "shots": 39
+    }
+  },
+  "findings": [
+    {
+      "key": "depth",
+      "title": "Often long",
+      "detail": "The typical shot is fine (-7 cm), but 8% of your shots were clearly short, 36% clearly long (NBA shots overall: 31% outside the made range). Tip: take a little power off, keep the same arc.",
+      "gain": 0.25691214544475,
+      "mean_m": -0.06602070763593915,
+      "short_share": 0.07692307692307693,
+      "long_share": 0.358974358974359
+    },
+    {
+      "key": "lateral",
+      "title": "Scattered left / right",
+      "detail": "The typical shot is fine (-1 cm), but 26% of your shots were clearly left, 18% clearly right (NBA shots overall: 25% outside the made range). Tip: the typical shot is fine, the shots are not repeatable - slow, identical routine.",
+      "gain": 0.142363265064895,
+      "mean_m": -0.013887593331899248,
+      "left_share": 0.2564102564102564,
+      "right_share": 0.1794871794871795
+    },
+    {
+      "key": "arc",
+      "title": "Arc too high",
+      "detail": "Typical (median) entry angle 48 deg (made NBA free throws: 44-48 deg). A very high arc needs more power and is harder to control. Tip: flatten slightly.",
+      "gain": 0.012964372663810952,
+      "mean_entry_angle_deg": 48.27714858976488
+    }
+  ]
+}

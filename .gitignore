@@ -1,1 +1,30 @@
 docs/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Data: raw / processed data is downloaded by scripts, never committed.
+# Only our own small free-throw sample (data/our_shots/) is tracked.
+data/*
+!data/our_shots/
+data/our_shots/**/*.mp4
+data/our_shots/**/*.MP4
+data/our_shots/**/*.mov
+data/our_shots/**/*.MOV
+data/our_shots/**/*.m4v
+
+# Model weights are auto-downloaded (Ultralytics / Hugging Face)
+*.pt
+weights/
+
+# Misc
+runs/
+mlruns/
+.ipynb_checkpoints/
+.gradio/
+
+# Test figures built from third-party images (not for the public repo)
+results/yolo/local_only/
