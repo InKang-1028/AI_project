@@ -31,7 +31,3 @@ input/*.MP4
 input/*.mov
 input/*.MOV
 result/clips/*.mp4
-
-result/
-scripts/
-experiments/

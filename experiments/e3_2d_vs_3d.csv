@@ -1,0 +1,5 @@
+data,cameras,auc
+NBA (held-out games),2-D (side only),0.7137545348262604
+Our session (26 shots),2-D (side only),0.8758169934640523
+NBA (held-out games),3-D (side + behind),0.7732183568098188
+Our session (26 shots),3-D (side + behind),0.9934640522875817

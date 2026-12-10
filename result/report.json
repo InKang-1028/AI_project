@@ -1,0 +1,193 @@
+{
+  "shots": 30,
+  "made": 10,
+  "shots_with_outcome": 30,
+  "has_lateral": true,
+  "clean_made": 5,
+  "backboard": 4,
+  "trends_reliable": true,
+  "means": {
+    "launch_angle_deg": 54.00015229919228,
+    "entry_angle_deg": 49.71856504856841,
+    "depth": -0.027410641435950733,
+    "lateral": -0.026347151745346922,
+    "apex_height": 4.225846684904571,
+    "release_speed": 6.901833866651556
+  },
+  "what_if": {
+    "depth": {
+      "p_before": 0.3070358784471949,
+      "p_after": 0.6572206442708741,
+      "gain": 0.35018476582367924,
+      "shots": 30
+    },
+    "arc": {
+      "p_before": 0.3070358784471949,
+      "p_after": 0.3113314629159119,
+      "gain": 0.004295584468717029,
+      "shots": 30
+    },
+    "lateral": {
+      "p_before": 0.3070358784471949,
+      "p_after": 0.39708109910931244,
+      "gain": 0.09004522066211756,
+      "shots": 30
+    }
+  },
+  "findings": [
+    {
+      "key": "depth",
+      "title": "\uc55e\ub4a4\ub85c \ud769\uc5b4\uc9d0",
+      "detail": "\ud3c9\uade0\uc801\uc778 \uc29b\uc740 \uad1c\ucc2e\uc9c0\ub9cc(-3 cm), \uc29b\uc758 30%\uac00 \ud655\uc2e4\ud788 \uc9e7\uc74c, 33%\uac00 \ud655\uc2e4\ud788 \uae40 (NBA \uc790\uc720\ud22c \uc804\uccb4: 31%\uac00 \uc131\uacf5 \ubc94\uc704 \ubc16). \ud301: \ucc9c\ucc9c\ud788, \ub9e4\ubc88 \uac19\uc740 \ub8e8\ud2f4\uc73c\ub85c \ub358\uc9c0\uc138\uc694.",
+      "gain": 0.35018476582367924,
+      "mean_m": -0.027410641435950733,
+      "positive_share": 0.3,
+      "negative_share": 0.3333333333333333
+    },
+    {
+      "key": "lateral",
+      "title": "\uc790\uc8fc \uc624\ub978\ucabd",
+      "detail": "\ud3c9\uade0\uc801\uc778 \uc29b\uc740 \uad1c\ucc2e\uc9c0\ub9cc(-3 cm), \uc29b\uc758 13%\uac00 \ud655\uc2e4\ud788 \uc67c\ucabd, 33%\uac00 \ud655\uc2e4\ud788 \uc624\ub978\ucabd (NBA \uc790\uc720\ud22c \uc804\uccb4: 25%\uac00 \uc131\uacf5 \ubc94\uc704 \ubc16). \ud301: \uc870\uc900\uc744 \uc870\uae08 \uc67c\ucabd\uc73c\ub85c: \ubc1c\ub05d, \ud314\uafc8\uce58, \ud314\ub85c\uc2a4\ub8e8\uac00 \ub9bc\uc744 \ud5a5\ud558\uac8c \ud558\uc138\uc694.",
+      "gain": 0.09004522066211756,
+      "mean_m": -0.026347151745346922,
+      "positive_share": 0.13333333333333333,
+      "negative_share": 0.3333333333333333
+    },
+    {
+      "key": "arc",
+      "title": "\uc544\ud06c\uac00 \ub108\ubb34 \ub192\uc74c",
+      "detail": "\ubcf4\ud1b5(\uc911\uc559\uac12) \uc9c4\uc785\uac01 50\u00b0 (\uc131\uacf5\ud55c NBA \uc790\uc720\ud22c: 44~48\u00b0). \uc544\ud06c\uac00 \ub108\ubb34 \ub192\uc73c\uba74 \ud798\uc774 \ub9ce\uc774 \ub4e4\uace0 \uc870\uc808\uc774 \uc5b4\ub835\uc2b5\ub2c8\ub2e4. \ud301: \uc870\uae08\ub9cc \ub0ae\ucd94\uc138\uc694.",
+      "gain": 0.004295584468717029,
+      "mean_entry_angle_deg": 49.71856504856841
+    },
+    {
+      "key": "consistency",
+      "title": "\ub9b4\ub9ac\uc2a4\uac00 \uc77c\uc815\ud558\uc9c0 \uc54a\uc74c",
+      "detail": "\ubc1c\uc0ac\uac01 \u00b13.7\u00b0 (NBA \uc120\uc218 \ubcf4\ud1b5 \u00b11.4\u00b0), \ubc1c\uc0ac \uc18d\ub3c4 \u00b10.20 m/s (NBA \uc120\uc218 \ubcf4\ud1b5 \u00b10.11 m/s), \uc55e\ub4a4 \uc704\uce58 \u00b124 cm (NBA \uc120\uc218 \ubcf4\ud1b5 \u00b112 cm). \ud301: \ub9e4\ubc88 \uac19\uc740 \ub8e8\ud2f4\uacfc \ub9ac\ub4ec\uc73c\ub85c \ub358\uc9c0\uc138\uc694.",
+      "gain": null
+    }
+  ],
+  "consistency": [
+    {
+      "quantity": "launch_angle_deg",
+      "label": "\ubc1c\uc0ac\uac01",
+      "std": 3.6537306108234118,
+      "nba_std": 1.4311719879430607,
+      "ratio": 2.5529640333966457,
+      "grade": "\ud754\ub4e4\ub9bc",
+      "unit": "\u00b0",
+      "digits": 1
+    },
+    {
+      "quantity": "release_speed",
+      "label": "\ubc1c\uc0ac \uc18d\ub3c4",
+      "std": 0.19747177215095035,
+      "nba_std": 0.10578012789214153,
+      "ratio": 1.8668135129530379,
+      "grade": "\ud754\ub4e4\ub9bc",
+      "unit": " m/s",
+      "digits": 2
+    },
+    {
+      "quantity": "depth",
+      "label": "\uc55e\ub4a4 \uc704\uce58",
+      "std": 24.48842472673992,
+      "nba_std": 11.756079600611018,
+      "ratio": 2.0830434599530223,
+      "grade": "\ud754\ub4e4\ub9bc",
+      "unit": " cm",
+      "digits": 0
+    }
+  ],
+  "made_vs_missed": [
+    {
+      "quantity": "launch_angle_deg",
+      "label": "\ubc1c\uc0ac\uac01",
+      "made": 53.879885340373846,
+      "missed": 54.14275812045103,
+      "unit": "\u00b0",
+      "digits": 1,
+      "made_abs": 53.879885340373846,
+      "missed_abs": 54.14275812045103
+    },
+    {
+      "quantity": "release_speed",
+      "label": "\ubc1c\uc0ac \uc18d\ub3c4",
+      "made": 6.8867604704746945,
+      "missed": 6.931855460443407,
+      "unit": " m/s",
+      "digits": 2,
+      "made_abs": 6.8867604704746945,
+      "missed_abs": 6.931855460443407
+    },
+    {
+      "quantity": "apex_height",
+      "label": "\ucd5c\uace0\uc810 \ub192\uc774",
+      "made": 4.23895276317732,
+      "missed": 4.225846684904571,
+      "unit": " m",
+      "digits": 2,
+      "made_abs": 4.23895276317732,
+      "missed_abs": 4.225846684904571
+    },
+    {
+      "quantity": "entry_angle_deg",
+      "label": "\uc9c4\uc785\uac01",
+      "made": 49.71856504856841,
+      "missed": 49.72450786604506,
+      "unit": "\u00b0",
+      "digits": 1,
+      "made_abs": 49.71856504856841,
+      "missed_abs": 49.72450786604506
+    },
+    {
+      "quantity": "depth",
+      "label": "\uc55e\ub4a4 (+\uc9e7\uc74c/-\uae40)",
+      "made": -4.195625610818432,
+      "missed": -0.08098601154777896,
+      "unit": " cm",
+      "digits": 0,
+      "made_abs": 9.51811660460491,
+      "missed_abs": 22.796256244297908
+    },
+    {
+      "quantity": "lateral",
+      "label": "\uc88c\uc6b0 (+\uc67c\ucabd/-\uc624\ub978\ucabd)",
+      "made": 1.2837807033610746,
+      "missed": -8.127491901292906,
+      "unit": " cm",
+      "digits": 0,
+      "made_abs": 2.6068422179890023,
+      "missed_abs": 14.603779843426896
+    }
+  ],
+  "trend": [
+    {
+      "part": "\ucd08\ubc18",
+      "shots": "shot01~shot10",
+      "made_rate": 0.5,
+      "launch_angle_deg": 58.93135408871693,
+      "depth_cm": -1.82330048517938,
+      "abs_depth_cm": 20.098016816964947,
+      "lateral_cm": 3.4898048678139637
+    },
+    {
+      "part": "\uc911\ubc18",
+      "shots": "shot11~shot21",
+      "made_rate": 0.1,
+      "launch_angle_deg": 53.17325526307375,
+      "depth_cm": 21.453516954602094,
+      "abs_depth_cm": 22.97494004630427,
+      "lateral_cm": -5.480926588962763
+    },
+    {
+      "part": "\ud6c4\ubc18",
+      "shots": "shot22~shot31",
+      "made_rate": 0.4,
+      "launch_angle_deg": 53.15190802768279,
+      "depth_cm": -12.213174983284203,
+      "abs_depth_cm": 12.213174983284203,
+      "lateral_cm": -5.072500672910314
+    }
+  ]
+}
