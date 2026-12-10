@@ -1,6 +1,6 @@
 """
 Run experiments E1-E5 on the NBA free-throw dataset and save figures + CSVs
-into results/.
+into experiments/.
 
     E1  How accurately does the parabola predict the rim-plane crossing point?
     E2  How soon after release does the classifier know the outcome?
@@ -28,8 +28,8 @@ from sklearn.model_selection import GroupKFold
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT))
 
-from src.baselines import AlwaysMade, PhysicsRule, ShooterRate  # noqa: E402
-from src.features import (  # noqa: E402
+from src.model.baselines import AlwaysMade, PhysicsRule, ShooterRate  # noqa: E402
+from src.model.features import (  # noqa: E402
     OBSERVATION_TIMES_S,
     build_feature_table,
     evaluate_ballistic,
@@ -38,9 +38,11 @@ from src.features import (  # noqa: E402
     fit_ballistic,
     rim_crossing_time,
 )
-from src.ft_classifier import DECISION_THRESHOLD, make_model  # noqa: E402
-from src.trajectory import tables_to_trajectories  # noqa: E402
-from src import visualize  # noqa: E402
+from src.common.constants import SEED  # noqa: E402
+from src.model.ft_classifier import DECISION_THRESHOLD, make_model  # noqa: E402
+from src.common.seeding import set_seed  # noqa: E402
+from src.common.trajectory import tables_to_trajectories  # noqa: E402
+from src.model import plots  # noqa: E402
 
 NUM_FOLDS = 5
 # Frames with along >= this are surely before any rim contact
@@ -113,7 +115,7 @@ def run_e1(trajectories, results_dir):
         shots=("shot_id", "nunique"),
     ).reset_index()
     summary.to_csv(results_dir / "e1_position_error.csv", index=False)
-    visualize.plot_position_error(summary, results_dir / "e1_position_error.png")
+    plots.plot_position_error(summary, results_dir / "e1_position_error.png")
     return summary
 
 
@@ -155,9 +157,9 @@ def run_e2_e3(predictions, results_dir):
             rows.append({"obs_time": obs_time, "method": method, **metrics})
     curves = pd.DataFrame(rows)
     curves.to_csv(results_dir / "e2_e3_performance_by_time.csv", index=False)
-    visualize.plot_performance_curves(curves, results_dir / "e2_performance_curve.png",
+    plots.plot_performance_curves(curves, results_dir / "e2_performance_curve.png",
                                       methods=("gbm_3d", "physics_rule", "shooter_rate"))
-    visualize.plot_performance_curves(curves, results_dir / "e3_2d_vs_3d.png",
+    plots.plot_performance_curves(curves, results_dir / "e3_2d_vs_3d.png",
                                       methods=("gbm_3d", "gbm_2d", "shooter_rate"))
     return curves
 
@@ -165,7 +167,7 @@ def run_e2_e3(predictions, results_dir):
 def run_e4(feature_table, results_dir, obs_times=(0.36, 0.80)):
     """E4: permutation importance (drop in AUC) on a held-out set of games."""
     games = np.array(sorted(feature_table["game_id"].unique()))
-    random = np.random.default_rng(0)
+    random = np.random.default_rng(SEED)
     test_games = set(random.choice(games, size=max(len(games) // 5, 1), replace=False))
     is_test = feature_table["game_id"].isin(test_games)
     names = feature_names(True)
@@ -175,12 +177,12 @@ def run_e4(feature_table, results_dir, obs_times=(0.36, 0.80)):
     for obs_time in obs_times:
         test = feature_table[is_test & np.isclose(feature_table["obs_time"], obs_time)]
         importance = permutation_importance(model, test[names].to_numpy(), test["made"].to_numpy(),
-                                            scoring="roc_auc", n_repeats=20, random_state=0)
+                                            scoring="roc_auc", n_repeats=20, random_state=SEED)
         for name, mean, std in zip(names, importance.importances_mean, importance.importances_std):
             rows.append({"obs_time": obs_time, "feature": name, "auc_drop": mean, "auc_drop_std": std})
     table = pd.DataFrame(rows)
     table.to_csv(results_dir / "e4_feature_importance.csv", index=False)
-    visualize.plot_feature_importance(table, results_dir / "e4_feature_importance.png")
+    plots.plot_feature_importance(table, results_dir / "e4_feature_importance.png")
     return table
 
 
@@ -212,7 +214,7 @@ def run_e5(trajectories, predictions, feature_table, results_dir, obs_time=0.60)
     at_time["confidence_in_wrong"] = np.where(at_time["error"], np.abs(at_time["gbm_3d"] - 0.5), -1)
     worst = at_time.sort_values("confidence_in_wrong", ascending=False).head(6)
     by_id = {t.shot_id: t for t in trajectories}
-    visualize.plot_failure_cases([by_id[shot_id] for shot_id in worst["shot_id"]], worst["gbm_3d"].to_numpy(),
+    plots.plot_failure_cases([by_id[shot_id] for shot_id in worst["shot_id"]], worst["gbm_3d"].to_numpy(),
                                  obs_time, results_dir / "e5_failure_cases.png")
     worst.to_csv(results_dir / "e5_failure_cases.csv", index=False)
     return breakdown
@@ -229,8 +231,9 @@ def time_to_beat_baseline(curves, method="gbm_3d", baseline="shooter_rate", marg
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--data-dir", type=Path, default=REPO_ROOT / "data")
-    parser.add_argument("--results-dir", type=Path, default=REPO_ROOT / "results")
+    parser.add_argument("--results-dir", type=Path, default=REPO_ROOT / "experiments")
     args = parser.parse_args()
+    set_seed()
     args.results_dir.mkdir(parents=True, exist_ok=True)
 
     shots_table = pd.read_parquet(args.data_dir / "processed" / "ft_shots.parquet")

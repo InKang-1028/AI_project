@@ -8,7 +8,7 @@ this script fits the final model used by the app and the CLI.
 
 Usage:
     python scripts/train_classifier.py                  # clean NBA data -> models/ft_classifier.joblib
-    python scripts/train_classifier.py --video-like     # 2 video-like copies per shot (E8)
+    python scripts/train_classifier.py --video-like     # 2 video-like copies per shot
                                                         #   -> models/ft_classifier_video.joblib
 """
 
@@ -22,9 +22,11 @@ import pandas as pd
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT))
 
-from src.features import build_feature_table  # noqa: E402
-from src.ft_classifier import DEFAULT_MODEL_PATH, VIDEO_MODEL_PATH, FreeThrowClassifier  # noqa: E402
-from src.trajectory import tables_to_trajectories  # noqa: E402
+from src.common.constants import TRAIN_NOISE_SEED  # noqa: E402
+from src.model.features import build_feature_table  # noqa: E402
+from src.common.seeding import set_seed  # noqa: E402
+from src.model.ft_classifier import DEFAULT_MODEL_PATH, VIDEO_MODEL_PATH, FreeThrowClassifier  # noqa: E402
+from src.common.trajectory import tables_to_trajectories  # noqa: E402
 
 
 def main():
@@ -35,15 +37,16 @@ def main():
     parser.add_argument("--copies", type=int, default=2, help="video-like copies per shot")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
+    set_seed()
     output = args.output or (VIDEO_MODEL_PATH if args.video_like else DEFAULT_MODEL_PATH)
 
     shots_table = pd.read_parquet(args.data_dir / "processed" / "ft_shots.parquet")
     frames_table = pd.read_parquet(args.data_dir / "processed" / "ft_frames.parquet")
     trajectories = tables_to_trajectories(shots_table, frames_table)
     if args.video_like:
-        from src.video_noise import degrade_all
+        from src.model.video_noise import degrade_all
 
-        trajectories = degrade_all(trajectories, seed=1, copies=args.copies)
+        trajectories = degrade_all(trajectories, seed=TRAIN_NOISE_SEED, copies=args.copies)
 
     # 3-D features for the 3-D model; the 2-D model ignores the lateral columns.
     feature_table = build_feature_table(trajectories)

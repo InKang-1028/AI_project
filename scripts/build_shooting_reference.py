@@ -1,7 +1,7 @@
 """
 Build the "good range" used by the shooting report from made NBA free throws:
 percentiles of entry angle, depth, left/right, ... and the typical spread of
-one NBA shooter (src/shooting_report.py, step 2).
+one NBA shooter (src/report/reference.py).
 
 Usage:
     python scripts/build_shooting_reference.py
@@ -19,8 +19,8 @@ import pandas as pd
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT))
 
-from src.shooting_report import REFERENCE_PATH, build_reference  # noqa: E402
-from src.trajectory import tables_to_trajectories  # noqa: E402
+from src.report.reference import REFERENCE_PATH, build_reference  # noqa: E402
+from src.common.trajectory import tables_to_trajectories  # noqa: E402
 
 
 def main():

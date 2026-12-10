@@ -31,7 +31,7 @@ import pandas as pd
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT))
 
-from src.ball_detector import BallDetector  # noqa: E402
+from src.video.ball_detector import BallDetector  # noqa: E402
 
 IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".bmp"}
 MATCH_IOU = 0.3
@@ -124,7 +124,7 @@ def main():
     parser.add_argument("--imgsz", type=int, default=1280)
     parser.add_argument("--conf", type=float, default=0.15)
     parser.add_argument("--max-images", type=int, default=500)
-    parser.add_argument("--output", type=Path, default=REPO_ROOT / "results" / "e6_yolo_roboflow.csv")
+    parser.add_argument("--output", type=Path, default=REPO_ROOT / "experiments" / "e6_yolo_roboflow.csv")
     args = parser.parse_args()
 
     image_paths = find_images(args.dataset)[: args.max_images]

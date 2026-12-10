@@ -11,6 +11,8 @@ using the person boxes that YOLO finds in the same image:
 
 One YOLO pass at a very low confidence threshold keeps every candidate, so
 recall and false positives can be read off for any threshold afterwards.
+The person boxes come from a separate COCO model (yolo11n.pt) and are used only
+here, to sort the labelled balls into contexts; the pipeline never detects people.
 
 Usage:
     python scripts/eval_yolo_flight.py --dataset data/roboflow --model yolo11m.pt
@@ -32,12 +34,16 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT))
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
 
-from src.ball_detector import BallDetector  # noqa: E402
+from ultralytics import YOLO  # noqa: E402
+
+from src.video.ball_detector import BallDetector  # noqa: E402
 from eval_yolo_roboflow import MATCH_IOU, box_iou, find_images, read_label_boxes  # noqa: E402
 
 THRESHOLDS = [0.80, 0.65, 0.50, 0.40, 0.30, 0.25, 0.15, 0.10, 0.05, 0.02, 0.01]
 SIZE_BINS_PX = [0, 30, 50, 80, 10_000]
 CONTEXTS = ["in_flight", "near_person", "no_person"]
+PERSON_MODEL = "yolo11n.pt"     # COCO: class 0 = person
+PERSON_CONFIDENCE = 0.4         # people are large and easy; a higher bar avoids clutter
 
 
 def to_corners(detection):
@@ -57,18 +63,20 @@ def ball_context(ball_box, person_boxes):
 
 def collect(model_name, image_paths, image_size, min_confidence):
     """-> (one row per labelled ball, one row per predicted ball)."""
-    detector = BallDetector(model_name, image_size=image_size, confidence=min_confidence, batch_size=1,
-                            show_people=True)
+    detector = BallDetector(model_name, image_size=image_size, confidence=min_confidence, batch_size=1)
+    person_model = YOLO(PERSON_MODEL)
     label_rows, prediction_rows = [], []
     for image_index, image_path in enumerate(image_paths):
         image = cv2.imread(str(image_path))
         height, width = image.shape[:2]
         label_path = image_path.parent.parent / "labels" / (image_path.stem + ".txt")
         truths = read_label_boxes(label_path, width, height)
-        balls, people = detector._predict([image])
-        predictions = [to_corners(ball) for ball in balls[0]]
-        confidences = [ball.confidence for ball in balls[0]]
-        person_boxes = [to_corners(person) for person in people[0]]
+        balls = detector.detect_frames([image])[0]
+        predictions = [to_corners(ball) for ball in balls]
+        confidences = [ball.confidence for ball in balls]
+        people = person_model.predict(image, imgsz=image_size, conf=PERSON_CONFIDENCE, classes=[0],
+                                      device=detector.device, verbose=False)[0]
+        person_boxes = [tuple(box) for box in people.boxes.xyxy.cpu().numpy().tolist()]
 
         matched_prediction = set()
         for truth in truths:
@@ -118,7 +126,7 @@ def main():
     parser.add_argument("--max-images", type=int, default=2000)
     parser.add_argument("--splits", nargs="+", default=None, help="only these split folders, e.g. test")
     parser.add_argument("--tag", default="", help="suffix for the output file names")
-    parser.add_argument("--output-dir", type=Path, default=REPO_ROOT / "results" / "yolo")
+    parser.add_argument("--output-dir", type=Path, default=REPO_ROOT / "experiments" / "yolo")
     args = parser.parse_args()
 
     image_paths = find_images(args.dataset)

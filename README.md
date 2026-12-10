@@ -29,10 +29,9 @@ Two AI parts:
 | AUC of "shooter's FT %" alone | 0.62 - beaten by the trajectory model from **0.32 s** |
 | Predicted rim-crossing error at 0.36 s | 9.7 cm (median) |
 | YOLO11m pretrained -> fine-tuned, balls in flight found (held-out videos) | 46 % -> **97 %** |
-| Video time sync from a dribble bounce (synthetic test) | ~3 ms median error |
-| AUC at 0.8 s on video-like input (E8): NBA-trained / video-like-trained model | 0.76 / 0.77 |
+| Our session (30 shots, 10 made): AUC of P(made) at 0.4 s, video model | 0.91 |
 
-Experiments (all in `results/`):
+Experiments (all in `experiments/`):
 
 | | Question | Script |
 |---|---|---|
@@ -43,9 +42,7 @@ Experiments (all in `results/`):
 | E5 | Failure cases | `scripts/run_experiments.py` |
 | E6 | Pretrained YOLO11 n / s / m on shooting footage | `scripts/eval_yolo_roboflow.py` |
 | E6b | Balls in flight vs in the hands; pretrained vs fine-tuned | `scripts/eval_yolo_flight.py` |
-| E7 | End-to-end on our own clips | `scripts/validate_video.py` |
-| E8 | Classifier on video-like input (noise, 30/60 fps, missed frames) | `scripts/run_e8_video_noise.py` |
-| Sync | Dribble-bounce sync with known shifts | `scripts/check_sync_synthetic.py` |
+| E7 | End-to-end on our own session | `run_model.py` |
 
 ## Quick start
 
@@ -54,25 +51,25 @@ Experiments (all in `results/`):
 pip install -r requirements.txt
 ```
 
-**Session report on a real NBA player (no video needed - demo):**
+**Full run on your own session (two whole-session videos -> shooting report):**
+```bash
+# put the videos in input/: side.mp4 (side camera), behind.mp4 (behind the shooter, optional)
+python3 run_model.py
+```
+Every setting is in `setting.yaml` (input files, rim position, split, analysis, output folder).
+Output in `result/`: `report.txt` (shooting report, Korean), figures, `shots.csv`, the clips of each shot
+and `rim_check_<view>.jpg` (the rim position used, on a pixel grid). For a new camera set-up, set
+`rim: side: null` (and `behind: null`), run once, read the rim center from `result/rim_check_*.jpg`
+and put it into `setting.yaml`. Needs the fine-tuned ball detector `weights/ball_yolo11m_ft.pt`
+(`scripts/finetune_yolo.py`) and the classifier `models/ft_classifier_video.joblib`.
+
+Recording guide: [`input/README.md`](input/README.md).
+
+**Rebuild the data, models and experiments:**
 ```bash
 python scripts/download_sportvu.py --num-games 100     # NBA tracking + play-by-play
 python scripts/build_ft_dataset.py                      # -> data/processed/ft_*.parquet
-python swish.py nba --shooter "Andre Drummond"          # -> results/report/andre_drummond/report.md
-```
-
-**Your own shots** (recording guide: [`data/our_shots/README.md`](data/our_shots/README.md)):
-```bash
-# one long video per camera -> one clip per shot (shot01_side.mp4, shot01_behind.mp4, ...)
-python swish.py split data/our_shots/session1 --side side_full.mp4 --behind behind_full.mp4 \
-    --rim-side 1530,412 --rim-behind 962,388
-python swish.py video data/our_shots/session1 --rim-side 1530,412 --rim-behind 962,388
-python predict_video.py --side shot01_side.mp4 --rim-side 1530,412   # one clip, overlay video
-python app.py                                                        # Gradio demo
-```
-
-**Rebuild the models:**
-```bash
+python scripts/run_experiments.py                       # E1-E5 -> experiments/
 python scripts/train_classifier.py              # models/ft_classifier.joblib (~1 min)
 python scripts/train_classifier.py --video-like # models/ft_classifier_video.joblib, used for video input
 python scripts/build_shooting_reference.py    # models/shooting_reference.json
@@ -95,10 +92,10 @@ fit error. A HistGradientBoosting classifier (balanced classes, shallow trees, e
 to P(made); one model covers every observation time (`obs_time` is a feature). NBA tracking data and our
 videos share one trajectory format, so the model does not know where a shot came from.
 For video input a second model is trained on *video-like* copies of the NBA shots (30/60 fps, missed
-frames, calibration and sync errors; `src/video_noise.py`): video-like noise costs about 0.07 AUC, and
-training on it gives part of that back (E8).
+frames, calibration and sync errors; `src/model/video_noise.py`): video-like noise costs about 0.07 AUC, and
+training on it gives part of that back.
 
-**Shooting report** (`src/shooting_report.py`):
+**Shooting report** (`src/report/`):
 measure (physics) -> compare with the middle 50 % of *made* NBA free throws (data) -> findings (rules)
 -> rank them by a *what-if*: each shot is re-simulated with one thing fixed and the classifier scores
 it (model) -> fixed sentences with the numbers. Only rim-relative geometry (entry angle, depth,
@@ -107,23 +104,20 @@ left/right) is compared with NBA players; release speed and height depend on bod
 ## Repository
 
 ```
-swish.py               session -> shooting report (split long videos / video / trajectory CSVs / NBA demo)
-predict_video.py       one clip -> overlay video, P(made) curve, JSON
-app.py                 Gradio demo
+run_model.py           two session videos -> shooting report (settings: setting.yaml, output: result/)
 src/
-  sportvu_loader.py  pbp_loader.py  shot_extractor.py   NBA data -> free-throw trajectories
-  trajectory.py  features.py  ft_classifier.py  baselines.py
-  ball_detector.py  calibration.py  sync_views.py  merge_views.py  video_pipeline.py
-  shot_splitter.py     whole-session videos -> one clip per shot
-  rim_tracker.py       rim position per clip (tripod sag / camera moved)
-  video_io.py          upright frames from portrait phone videos (rotation flag)
-  video_noise.py       video-like copies of NBA shots (E8)
-  shooting_report.py   session report
-  visualize.py
-scripts/               data download, dataset build, training, experiments E1-E8
+  common/   constants, trajectory format, seeding, video reading, figure colors
+  nba/      SportVU + play-by-play -> free-throw trajectories (training data)
+  model/    physics features, classifier, baselines, live P(made), video-like noise, E1-E5 plots
+  video/    ball detector (YOLO11), shot splitter, camera sync, rim tracking, calibration,
+            clip -> 3-D trajectory (clip_analysis), folder of clips -> trajectories (session)
+  report/   measure -> NBA reference -> what-if -> diagnose -> Korean text + figures
+scripts/               data download, dataset build, training, experiments E1-E6, presentation figures
 models/                ft_classifier.joblib (NBA), ft_classifier_video.joblib (video input), shooting_reference.json
-results/               experiment tables and figures
-data/our_shots/        recording guide (videos are not committed)
+input/                 side.mp4, behind.mp4 (session videos, not committed), outcomes.csv, recording guide
+result/                run_model.py output only (session1: report.txt, figures, shots.csv, clips/, trajectories/)
+experiments/           experiment tables and figures (E1-E6, YOLO fine-tuning curves)
+data/                  training data, downloaded by scripts (NBA SportVU, Roboflow; not committed)
 ```
 
 ## Data, weights and licenses
@@ -132,7 +126,7 @@ data/our_shots/        recording guide (videos are not committed)
   the public `sealneaward/nba-movement-data` repository; not redistributed here.
 - **Fine-tuning data**: Roboflow "Basketball ball segments from shooting videos" (1,000 frames, one gym,
   one player), split by video for training. Check the dataset's license before redistributing the
-  fine-tuned weights; `weights/` is not committed - run `scripts/finetune_yolo.py` or download the release asset.
+  fine-tuned weights; `weights/ball_yolo11m_ft.pt` is committed (`scripts/finetune_yolo.py` rebuilds it).
   Without it, the code falls back to the COCO-pretrained `yolo11m.pt`.
 - **Ultralytics YOLO11** is AGPL-3.0.
 

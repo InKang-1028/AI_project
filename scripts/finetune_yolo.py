@@ -31,6 +31,10 @@ from pathlib import Path
 import numpy as np
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO_ROOT))
+
+from src.common.constants import SEED  # noqa: E402
+from src.common.seeding import set_seed  # noqa: E402
 IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png"}
 SPLIT_SHARES = {"train": 0.70, "valid": 0.15, "test": 0.15}
 
@@ -39,7 +43,7 @@ def video_id(image_path):
     return re.sub(r"_No\d+_jpg.*$", "", image_path.name)
 
 
-def prepare_split(source_dir, target_dir, seed=0):
+def prepare_split(source_dir, target_dir, seed=SEED):
     """Group images by video and assign whole videos to train / valid / test."""
     images = sorted(path for path in source_dir.glob("*/images/*") if path.suffix.lower() in IMAGE_SUFFIXES)
     videos = sorted({video_id(path) for path in images})
@@ -87,8 +91,9 @@ def main():
     parser.add_argument("--workers", type=int, default=min(8, len(os.sched_getaffinity(0))),
                         help="data-loader processes")
     parser.add_argument("--name", default=None)
-    parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--seed", type=int, default=SEED)
     args = parser.parse_args()
+    set_seed(args.seed)
 
     if not args.source.exists():
         sys.exit(f"{args.source} not found. Download the Roboflow dataset in YOLOv8 format first.")

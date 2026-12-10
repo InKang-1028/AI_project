@@ -1,0 +1,35 @@
+# Swish or Miss - settings for run_model.py
+# Run: python3 run_model.py            (or: python3 run_model.py --settings other.yaml)
+
+input:
+  folder: input              # the two whole-session videos are here
+  side: side.mp4             # side camera (required)
+  behind: behind.mp4         # behind camera (optional: without it, left/right cannot be measured)
+  outcomes: outcomes.csv     # optional CSV "clip,made" (made = 1 / 0) with the real outcome of each clip
+                             # (clip names as run_model.py makes them: shot01, shot02, ...);
+                             # null: the outcome is judged from the video
+
+# Rim (hoop) center in pixels, as seen in the MIDDLE of each video (x from the left, y from the top,
+# in the upright picture). The values below are for the sample session (input/side.mp4, input/behind.mp4).
+# For another video: set null and run once; result/rim_check_<view>.jpg shows a grid to read
+# the position from. Every run saves result/rim_check_<view>.jpg with the rim used marked.
+rim:
+  side: [765, 897]
+  behind: [515, 835]
+
+split:                       # whole-session video -> one clip per shot
+  start_s: 0.0               # ignore shots before this time of the side video (s), e.g. camera set-up
+  end_s: null                # ignore shots after this time of the side video (s)
+  offset_s: null             # behind time - side time (s); null: measured (shots + sound)
+  keep_unpaired: false       # false: only shots both cameras saw (clips of one camera are not made)
+
+analysis:
+  side_band: true            # side camera far away: run the ball detector on a band around the rim row
+  decision_time_s: 0.4       # live prediction: P(made) this long after release
+  classifier: models/ft_classifier_video.joblib
+  ball_detector: weights/ball_yolo11m_ft.pt
+  use_cache: true            # keep ball detections in .cache/detections (a second run takes seconds)
+
+output:
+  folder: result             # report.txt, figures, shots.csv, clips/, trajectories/
+  keep_clips: true           # false: delete result/clips/*.mp4 after the analysis

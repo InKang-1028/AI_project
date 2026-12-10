@@ -1,0 +1,241 @@
+"""
+4. Diagnose (rules): findings from the session median / spread vs the NBA reference, plus
+per-shot feedback, consistency, made vs missed and the session flow. make_report() collects
+all numbers of the report.
+"""
+
+from dataclasses import dataclass, field
+
+import numpy as np
+import pandas as pd
+
+from src.report.reference import REFERENCE_QUANTITIES
+from src.report.what_if import what_if
+
+
+MIN_SHOTS_FOR_TRENDS = 8             # below this the report says the trends are uncertain
+
+SPREAD_FACTOR = 1.5                  # spread > 1.5 x the typical NBA shooter's spread -> finding
+
+SCATTER_FACTOR = 1.5                 # share outside the made 10-90 % band > 1.5 x the NBA share -> finding
+
+SCATTER_MIN_SHARE = 0.30
+
+MODEL_FLAG_GAIN = 0.05               # what-if gain this large -> reported even if no rule fired
+
+@dataclass
+class Shot:
+    shot_id: str
+    params: dict
+    measurements: dict
+    made: int = -1                   # observed outcome: 1 / 0 / -1 unknown
+    p_made: float = np.nan           # classifier at the decision time (live prediction)
+
+@dataclass
+class Finding:
+    key: str                         # depth / arc / lateral / consistency
+    title: str
+    detail: str
+    gain: float = np.nan             # P(made) gain if fixed (what-if), NaN for spread findings
+    extra: dict = field(default_factory=dict)
+
+def _range_text(percentiles, unit, digits=0):
+    return f"{percentiles['p25']:.{digits}f}~{percentiles['p75']:.{digits}f}{unit}"
+
+PLACEMENT_TEXT = {
+    # quantity: (positive side, negative side, tip for the positive side, tip for the negative side, axis label)
+    "depth": ("짧음", "김", "다리 힘을 조금 더 쓰고, 궤적(아크)은 그대로 유지하세요",
+              "힘을 조금 빼고, 궤적(아크)은 그대로 유지하세요", "앞뒤"),
+    "lateral": ("왼쪽", "오른쪽", "조준을 조금 오른쪽으로: 발끝, 팔꿈치, 팔로스루가 림을 향하게 하세요",
+                "조준을 조금 왼쪽으로: 발끝, 팔꿈치, 팔로스루가 림을 향하게 하세요", "좌우"),
+}
+
+def _placement_findings(values, reference, quantity, force=False):
+    """
+    Where the ball comes down (depth or left/right), two rules:
+      bias    - the session median is outside the middle 50 % of made NBA shots
+      scatter - clearly more shots fall outside the made 10-90 % band than for
+                NBA shots in general (reference "outside_share")
+    force=True lowers the scatter bar to the NBA share itself (used when the
+    model's what-if says fixing it would help a lot): still never reported
+    for a shooter who is already better than NBA shots in general.
+    """
+    if len(values) == 0:
+        return []
+    band = reference["made_percentiles"][quantity]
+    positive, negative, tip_positive, tip_negative, axis_label = PLACEMENT_TEXT[quantity]
+    mean = float(values.median())                  # robust: one odd shot must not move the typical value
+    positive_share = float((values > band["p90"]).mean())
+    negative_share = float((values < band["p10"]).mean())
+    outside = positive_share + negative_share
+    typical = reference["outside_share"][quantity]
+    counts = (f"슛의 {positive_share:.0%}가 확실히 {positive}, {negative_share:.0%}가 확실히 {negative} "
+              f"(NBA 자유투 전체: {typical:.0%}가 성공 범위 밖)")
+    extra = {"mean_m": mean, "positive_share": positive_share, "negative_share": negative_share}
+    reference_text = f"성공한 NBA 자유투: {band['p25'] * 100:+.0f}~{band['p75'] * 100:+.0f} cm"
+
+    if mean > band["p75"] or mean < band["p25"]:
+        side, tip = (positive, tip_positive) if mean > band["p75"] else (negative, tip_negative)
+        title = f"대체로 {side}" if quantity == "depth" else f"{side}으로 치우침"
+        return [Finding(quantity, title,
+                        f"보통(중앙값) {abs(mean) * 100:.0f} cm {side} ({axis_label}; {reference_text}). "
+                        f"{counts}. 팁: {tip}.", extra=extra)]
+    if outside >= (typical if force else max(SCATTER_MIN_SHARE, SCATTER_FACTOR * typical)):
+        if positive_share >= 2 * negative_share:
+            title, tip = f"자주 {positive}", tip_positive
+        elif negative_share >= 2 * positive_share:
+            title, tip = f"자주 {negative}", tip_negative
+        else:
+            title, tip = f"{axis_label}로 흩어짐", "천천히, 매번 같은 루틴으로 던지세요"
+        return [Finding(quantity, title, f"평균적인 슛은 괜찮지만({mean * 100:+.0f} cm), {counts}. 팁: {tip}.",
+                        extra=extra)]
+    return []
+
+SPREAD_LABELS = [("launch_angle_deg", "발사각", "°", 1.0, 1), ("release_speed", "발사 속도", " m/s", 1.0, 2),
+                 ("depth", "앞뒤 위치", " cm", 100.0, 0)]
+
+def diagnose(shots, reference, gains):
+    """Rule-based findings; thresholds come from the NBA reference."""
+    table = pd.DataFrame([shot.measurements for shot in shots])
+    targets = reference["made_percentiles"]
+    findings = []
+
+    for quantity in ("depth", "lateral"):
+        found = _placement_findings(table[quantity].dropna(), reference, quantity)
+        if not found and quantity in gains and gains[quantity][1] - gains[quantity][0] >= MODEL_FLAG_GAIN:
+            found = _placement_findings(table[quantity].dropna(), reference, quantity, force=True)
+        findings += found
+    entry = table["entry_angle_deg"].dropna()
+    if len(entry):
+        mean_entry, band = entry.median(), targets["entry_angle_deg"]
+        if mean_entry < band["p25"] or mean_entry > band["p75"]:
+            flat = mean_entry < band["p25"]
+            findings.append(Finding(
+                "arc", "아크가 너무 낮음" if flat else "아크가 너무 높음",
+                f"보통(중앙값) 진입각 {mean_entry:.0f}° (성공한 NBA 자유투: {_range_text(band, '°')}). "
+                + ("공이 낮게 들어가면 림 입구가 좁게 보입니다. 팁: 조금 더 높게, 위로 밀어 올리세요."
+                   if flat else "아크가 너무 높으면 힘이 많이 들고 조절이 어렵습니다. 팁: 조금만 낮추세요."),
+                extra={"mean_entry_angle_deg": float(mean_entry)}))
+
+    spread_notes = []
+    for quantity, label, unit, scale, digits in SPREAD_LABELS:
+        values = table[quantity].dropna()
+        typical = reference["shooter_spread"][quantity]["median_std"]
+        if len(values) >= 3 and values.std() > SPREAD_FACTOR * typical:
+            spread_notes.append(f"{label} ±{values.std() * scale:.{digits}f}{unit} "
+                                f"(NBA 선수 보통 ±{typical * scale:.{digits}f}{unit})")
+    if spread_notes:
+        findings.append(Finding("consistency", "릴리스가 일정하지 않음",
+                                ", ".join(spread_notes) + ". 팁: 매번 같은 루틴과 리듬으로 던지세요."))
+
+    for finding in findings:
+        if finding.key in gains:
+            before, after, _ = gains[finding.key]
+            finding.gain = after - before
+    # Fixes with a measured gain first (largest first), then the rest.
+    findings.sort(key=lambda finding: -finding.gain if np.isfinite(finding.gain) else np.inf)
+    return findings
+
+def shot_feedback(row, reference):
+    """Short Korean notes for one shot: what was outside the made-NBA range (10-90 %)."""
+    targets = reference["made_percentiles"]
+    notes = []
+    depth = row["depth"]
+    if np.isfinite(depth):
+        if depth > targets["depth"]["p90"]:
+            notes.append(f"{depth * 100:.0f} cm 짧음")
+        elif depth < targets["depth"]["p10"]:
+            notes.append(f"{-depth * 100:.0f} cm 김")
+    lateral = row.get("lateral", np.nan)
+    if np.isfinite(lateral):
+        if lateral > targets["lateral"]["p90"]:
+            notes.append(f"왼쪽 {lateral * 100:.0f} cm")
+        elif lateral < targets["lateral"]["p10"]:
+            notes.append(f"오른쪽 {-lateral * 100:.0f} cm")
+    entry = row["entry_angle_deg"]
+    if np.isfinite(entry):
+        if entry < targets["entry_angle_deg"]["p10"]:
+            notes.append(f"아크 낮음 ({entry:.0f}°)")
+        elif entry > targets["entry_angle_deg"]["p90"]:
+            notes.append(f"아크 높음 ({entry:.0f}°)")
+    return ", ".join(notes) if notes else "좋은 슛 (성공 범위 안)"
+
+def consistency_table(table, reference):
+    """Session spread (std) of the release vs a typical NBA shooter -> rows for the report."""
+    rows = []
+    for quantity, label, unit, scale, digits in SPREAD_LABELS:
+        values = table[quantity].dropna()
+        if len(values) < 3:
+            continue
+        typical = reference["shooter_spread"][quantity]["median_std"]
+        ratio = values.std() / typical
+        grade = "좋음" if ratio <= 1.2 else ("보통" if ratio <= SPREAD_FACTOR else "흔들림")
+        rows.append({"quantity": quantity, "label": label, "std": float(values.std() * scale),
+                     "nba_std": float(typical * scale), "ratio": float(ratio), "grade": grade,
+                     "unit": unit, "digits": digits})
+    return rows
+
+COMPARE_QUANTITIES = [("launch_angle_deg", "발사각", "°", 1.0, 1), ("release_speed", "발사 속도", " m/s", 1.0, 2),
+                      ("apex_height", "최고점 높이", " m", 1.0, 2), ("entry_angle_deg", "진입각", "°", 1.0, 1),
+                      ("depth", "앞뒤 (+짧음/-김)", " cm", 100.0, 0), ("lateral", "좌우 (+왼쪽/-오른쪽)", " cm", 100.0, 0)]
+
+MIN_SHOTS_PER_OUTCOME = 3
+
+def made_vs_missed(table):
+    """Medians of the session's made and missed shots (only with enough of each)."""
+    made, missed = table[table["made"] == 1], table[table["made"] == 0]
+    if len(made) < MIN_SHOTS_PER_OUTCOME or len(missed) < MIN_SHOTS_PER_OUTCOME:
+        return []
+    rows = []
+    for quantity, label, unit, scale, digits in COMPARE_QUANTITIES:
+        if quantity not in table or not table[quantity].notna().any():
+            continue
+        rows.append({"quantity": quantity, "label": label, "made": float(made[quantity].median() * scale),
+                     "missed": float(missed[quantity].median() * scale), "unit": unit, "digits": digits,
+                     # |miss| for placements: how far from the center, not the signed mean
+                     "made_abs": float(made[quantity].abs().median() * scale),
+                     "missed_abs": float(missed[quantity].abs().median() * scale)})
+    return rows
+
+def session_trend(table, parts=3):
+    """Session split in order into early / middle / late: medians and made rate per part."""
+    if len(table) < 3 * parts:
+        return []
+    names = ["초반", "중반", "후반"] if parts == 3 else [f"{i + 1}구간" for i in range(parts)]
+    rows = []
+    for name, part in zip(names, np.array_split(table.reset_index(drop=True), parts)):
+        known = part[part["made"] >= 0]
+        rows.append({"part": name, "shots": f"{part['shot_id'].iloc[0]}~{part['shot_id'].iloc[-1]}",
+                     "made_rate": float((known["made"] == 1).mean()) if len(known) else float("nan"),
+                     "launch_angle_deg": float(part["launch_angle_deg"].median()),
+                     "depth_cm": float(part["depth"].median() * 100),
+                     "abs_depth_cm": float(part["depth"].abs().median() * 100),
+                     "lateral_cm": float(part["lateral"].median() * 100) if part["lateral"].notna().any()
+                     else float("nan")})
+    return rows
+
+def make_report(shots, classifier, reference):
+    """All numbers of the report as one dict (also written to report.json)."""
+    gains = what_if(shots, classifier, reference)
+    findings = diagnose(shots, reference, gains)
+    table = pd.DataFrame([dict(shot_id=shot.shot_id, made=shot.made, p_made=shot.p_made, **shot.measurements)
+                          for shot in shots])
+    known = table[table["made"] >= 0]
+    return {
+        "shots": len(shots),
+        "made": int((known["made"] == 1).sum()) if len(known) else None,
+        "shots_with_outcome": int(len(known)),
+        "has_lateral": bool(table["has_lateral"].any()) if len(table) else False,
+        "trends_reliable": len(shots) >= MIN_SHOTS_FOR_TRENDS,
+        "means": {quantity: float(table[quantity].median()) if table[quantity].notna().any() else float("nan")
+                  for quantity in REFERENCE_QUANTITIES if quantity in table},
+        "what_if": {name: {"p_before": before, "p_after": after, "gain": after - before, "shots": count}
+                    for name, (before, after, count) in gains.items()},
+        "findings": [{"key": finding.key, "title": finding.title, "detail": finding.detail,
+                      "gain": None if not np.isfinite(finding.gain) else finding.gain, **finding.extra}
+                     for finding in findings],
+        "consistency": consistency_table(table, reference),
+        "made_vs_missed": made_vs_missed(table),
+        "trend": session_trend(table),
+        "shot_table": table.assign(feedback=[shot_feedback(row, reference) for _, row in table.iterrows()]),
+    }

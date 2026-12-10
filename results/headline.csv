@@ -1,8 +1,0 @@
-,value
-free_throws,3927.0
-games,100.0
-made_rate,0.7603768780239368
-time_gbm3d_beats_shooter_rate_by_0.05_auc_s,0.32
-auc_gbm3d_at_0.80s,0.8256400930164359
-auc_gbm2d_at_0.80s,0.7711783576634283
-median_crossing_error_cm_at_0.36s,9.686713949319957

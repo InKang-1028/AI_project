@@ -22,7 +22,7 @@ import requests
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT))
 
-from src.sportvu_loader import convert_game_json_to_ball_track  # noqa: E402
+from src.nba.sportvu_loader import convert_game_json_to_ball_track  # noqa: E402
 
 GITHUB_API_LIST_URL = "https://api.github.com/repos/sealneaward/nba-movement-data/contents/data"
 RAW_BASE_URL = "https://raw.githubusercontent.com/sealneaward/nba-movement-data/master/data"

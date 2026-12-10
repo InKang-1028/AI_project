@@ -6,25 +6,32 @@ __pycache__/
 .venv/
 venv/
 
-# Data: raw / processed data is downloaded by scripts, never committed.
-# Only our own small free-throw sample (data/our_shots/) is tracked.
-data/*
-!data/our_shots/
-data/our_shots/**/*.mp4
-data/our_shots/**/*.MP4
-data/our_shots/**/*.mov
-data/our_shots/**/*.MOV
-data/our_shots/**/*.m4v
+# Training data (NBA SportVU, Roboflow) is downloaded by scripts, never committed.
+data/
 
 # Model weights are auto-downloaded (Ultralytics / Hugging Face)
 *.pt
-weights/
+weights/*
+# the fine-tuned ball detector is part of the submission (run_model.py needs it, 39 MB)
+!weights/ball_yolo11m_ft.pt
 
 # Misc
+.cache/
 runs/
 mlruns/
 .ipynb_checkpoints/
 .gradio/
 
 # Test figures built from third-party images (not for the public repo)
-results/yolo/local_only/
+experiments/yolo/local_only/
+
+# run_model.py: input videos and the clips it cuts (the report files stay small)
+input/*.mp4
+input/*.MP4
+input/*.mov
+input/*.MOV
+result/clips/*.mp4
+
+result/
+scripts/
+experiments/

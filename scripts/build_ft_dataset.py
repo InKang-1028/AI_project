@@ -18,10 +18,10 @@ import pandas as pd
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT))
 
-from src.pbp_loader import load_play_by_play  # noqa: E402
-from src.shot_extractor import extract_free_throws  # noqa: E402
-from src.sportvu_loader import load_ball_track  # noqa: E402
-from src.trajectory import trajectories_to_tables  # noqa: E402
+from src.nba.pbp_loader import load_play_by_play  # noqa: E402
+from src.nba.shot_extractor import extract_free_throws  # noqa: E402
+from src.nba.sportvu_loader import load_ball_track  # noqa: E402
+from src.common.trajectory import trajectories_to_tables  # noqa: E402
 
 
 def main():

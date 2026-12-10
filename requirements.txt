@@ -13,6 +13,6 @@ ultralytics==8.4.230
 opencv-python==4.11.0.86
 imageio-ffmpeg==0.8.2
 soundfile==0.13.1
-gradio==6.33.0
 py7zr==1.1.4
 requests==2.32.3
+pyyaml==6.0.2
