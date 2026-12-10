@@ -183,9 +183,11 @@ def sync_offset(side_track, behind_track, side_video=None, behind_video=None, ma
 
     side_bounces = bounce_times(side_track["time_s"], side_track["y_px"], side_track["w_px"])
     behind_bounces = bounce_times(behind_track["time_s"], behind_track["y_px"], behind_track["w_px"])
-    # Audio as the rough guide for which bounce pairs with which; without a match near it, trust the video.
+    # Audio as the rough guide for which bounce pairs with which. Without audio, pair the bounces freely.
+    # With audio but no bounce pair near it, the audio is used: pairing freely then picks unrelated bounces
+    # (session1: offsets of 1.1-2.3 s for clips the split had already aligned to within 0.03 s).
     visual_offset, pairs = offset_from_bounces(side_bounces, behind_bounces, near=audio_offset)
-    if not np.isfinite(visual_offset):
+    if not np.isfinite(visual_offset) and not np.isfinite(audio_offset):
         visual_offset, pairs = offset_from_bounces(side_bounces, behind_bounces)
 
     info = {"side_bounces": side_bounces.tolist(), "behind_bounces": behind_bounces.tolist(),
