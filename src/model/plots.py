@@ -53,21 +53,19 @@ def plot_arrival_error(errors, output_path):
 
 
 def plot_performance(table, output_path):
-    """E2: AUC and balanced accuracy (made and missed shots weighted equally: NBA is 77 % made)."""
+    """E2: balanced accuracy (made and missed shots weighted equally: NBA is 77 % made) vs the baselines."""
     figure, axes = plt.subplots(figsize=FIGSIZE)
     methods = list(table["method"])
     x = np.arange(len(methods))
-    for offset, metric, color, label in ((-0.2, "auc", MADE_COLOR, "AUC"), (0.2, "balanced_accuracy", MISSED_COLOR, "Balanced accuracy")):
-        values = table[metric].to_numpy(dtype=float)
-        bars = axes.bar(x + offset, np.nan_to_num(values), width=0.38, color=color, label=label)
-        for bar, value in zip(bars, values):
-            if np.isfinite(value):
-                axes.text(bar.get_x() + bar.get_width() / 2, value + 0.015, f"{value:.2f}", ha="center",
-                          fontsize=9, color=TEXT_PRIMARY)
-    axes.axhline(0.5, color=BASELINE_GRAY, linestyle=":", linewidth=1)
+    values = table["balanced_accuracy"].to_numpy(dtype=float)
+    colors = [MADE_COLOR if method == "arrival_model" else BASELINE_GRAY for method in methods]
+    bars = axes.bar(x, values, width=0.6, color=colors)
+    for bar, value in zip(bars, values):
+        axes.text(bar.get_x() + bar.get_width() / 2, value + 0.01, f"{value:.2f}", ha="center", fontsize=10.5,
+                  color=TEXT_PRIMARY)
     axes.set_xticks(x, [METHOD_LABELS.get(method, method) for method in methods])
-    axes.set_ylim(0.4, 1.0)
-    axes.legend(frameon=False, ncol=2, loc="upper right")
+    axes.set_ylabel("Balanced accuracy")
+    axes.set_ylim(0.4, 0.8)
     _style(axes)
     axes.grid(axis="x", visible=False)
     figure.savefig(output_path)

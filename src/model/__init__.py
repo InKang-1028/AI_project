@@ -1,1 +1,1 @@
-"""Physics features of an early flight + the make/miss classifier."""
+"""Arrival classifier (make / miss from where the ball arrives at the rim), ballistic fit, baselines."""

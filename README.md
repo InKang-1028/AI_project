@@ -17,30 +17,31 @@ NBA SportVU tracking (3,927 free throws) ──physics features──> gradient 
 Two AI parts:
 1. **YOLO11** turns video into ball coordinates. The COCO-pretrained model misses most balls in
    flight (46 %), so it was fine-tuned on a public basketball dataset: **97 %** of balls in flight found on held-out videos.
-2. **Gradient boosting classifiers** trained on real NBA free-throw trajectories: for the video
-   analysis, P(made) from where and how the ball arrives at rim height (`src/model/arrival.py`);
-   for the NBA experiments E1-E5, make / miss from the first fraction of a second of flight.
+2. **A gradient boosting classifier** trained on real NBA free-throw trajectories: P(made) from where
+   and how the ball arrives at rim height (`src/model/arrival.py`).
 
 ## Results
 
 | | |
 |---|---|
 | NBA free throws (100 games, 2015-16 SportVU) | 3,927 (76 % made) |
-| AUC at 0.4 s / 0.8 s after release (3-D model, held-out games) | 0.72 / **0.83** |
-| AUC of "shooter's FT %" alone | 0.62 - beaten by the trajectory model from **0.32 s** |
-| Predicted rim-crossing error at 0.36 s | 9.7 cm (median) |
+| Arrival point moved by phone-video noise (median) | 3.5 cm |
+| Held-out NBA games, video-like input: balanced accuracy, arrival model / physics rule / shooter's FT % | **0.72** / 0.70 / 0.52 |
+| Side camera only (2-D) vs two cameras (3-D), AUC on our session | 0.88 vs **0.99** |
 | YOLO11m pretrained -> fine-tuned, balls in flight found (held-out videos) | 46 % -> **97 %** |
-| Our session (30 shots, 10 made): AUC of P(made) at 0.4 s, video model | 0.91 |
+| Our session (26 shots, 9 made, backboard hits left out): accuracy / AUC | **96 %** / 0.99 |
+
+Backboard hits are reported but not scored: the board cuts the path, so the arrival point says nothing
+about make or miss (they stay in the training data).
 
 Experiments (all in `experiments/`):
 
 | | Question | Script |
 |---|---|---|
-| E1 | How precisely is the rim crossing predicted after *t* seconds? | `scripts/run_experiments.py` |
-| E2 | Accuracy / AUC vs time after release, against baselines | `scripts/run_experiments.py` |
+| E1 | How much does phone-video noise move the arrival point? | `scripts/run_experiments.py` |
+| E2 | Arrival model vs baselines (always made, shooter's FT %, physics rule) | `scripts/run_experiments.py` |
 | E3 | Side camera only (2-D) vs two cameras (3-D) | `scripts/run_experiments.py` |
-| E4 | Which features matter | `scripts/run_experiments.py` |
-| E5 | Failure cases | `scripts/run_experiments.py` |
+| E4 | P(made) over the arrival point | `scripts/run_experiments.py` |
 | E6 | Pretrained YOLO11 n / s / m on shooting footage | `scripts/eval_yolo_roboflow.py` |
 | E6b | Balls in flight vs in the hands; pretrained vs fine-tuned | `scripts/eval_yolo_flight.py` |
 | E7 | End-to-end on our own session | `run_model.py` |
@@ -70,9 +71,7 @@ Recording guide: [`input/README.md`](input/README.md).
 ```bash
 python scripts/download_sportvu.py --num-games 100     # NBA tracking + play-by-play
 python scripts/build_ft_dataset.py                      # -> data/processed/ft_*.parquet
-python scripts/run_experiments.py                       # E1-E5 -> experiments/
-python scripts/train_classifier.py              # models/ft_classifier.joblib (~1 min)
-python scripts/train_classifier.py --video-like # models/ft_classifier_video.joblib (experiments)
+python scripts/run_experiments.py                       # E1-E4 -> experiments/ (~30 s)
 python scripts/train_arrival_model.py           # models/arrival_classifier.joblib, used by run_model.py
 python scripts/build_shooting_reference.py    # models/shooting_reference.json
 python scripts/finetune_yolo.py --epochs 80   # weights/ball_yolo11m_ft.pt (~25 min on one GPU)
@@ -87,21 +86,15 @@ The behind camera measures left/right using the ball's own width as the scale.
 The two videos are synchronized on a **dribble bounce** before the shot: the moment the ball hits the
 floor is found to a few milliseconds in both views (a physics fit through the falling and rising frames).
 
-**From trajectory to prediction.** Release is when the ball rises through 2.6 m. From the frames seen
-so far, a parabola with known gravity is fitted (linear least squares per axis), giving release speed,
-launch angle, apex, the predicted point where the ball falls through rim height, the entry angle, and the
-fit error. A HistGradientBoosting classifier (balanced classes, shallow trees, early stopping) maps these
-to P(made); one model covers every observation time (`obs_time` is a feature). NBA tracking data and our
-videos share one trajectory format, so the model does not know where a shot came from.
-For video input a second model is trained on *video-like* copies of the NBA shots (30/60 fps, missed
-frames, calibration and sync errors; `src/model/video_noise.py`): video-like noise costs about 0.07 AUC, and
-training on it gives part of that back.
+**From trajectory to arrival.** Release is when the ball rises through 2.6 m. Only the flight before the
+ball can touch the rim (more than 35 cm from the rim center) is used: a parabola with known gravity is
+fitted (linear least squares per axis), giving release speed, launch angle, apex, the entry angle and
+the arrival point where the ball falls through rim height. NBA tracking data and our videos share one
+trajectory format, so the model does not know where a shot came from.
 
-**Video analysis: P(made) from the arrival.** `run_model.py` sees the whole flight before the rim, so
-the shot is judged by where and how the ball arrives at rim height: distance from the rim center,
+**P(made) from the arrival.** The shot is judged by where and how the ball arrives at rim height: distance from the rim center,
 front/back depth and entry angle (`src/model/arrival.py`). Release values are left out: they depend on
-the shooter's body and style (a 63 degree launch, beyond every NBA free throw, confused the
-early-flight model although the ball arrived in the middle of the rim). Trained on video-like copies of
+the shooter's body and style (a 63 degree launch is beyond every NBA free throw). Trained on video-like copies of
 the NBA shots, measured exactly like our videos; P(made) falls with the distance (monotonic
 constraint), and a ball arriving more than 40 cm from the rim center (35 cm rim contact + 5 cm
 measurement margin) without the backboard is a sure miss.
@@ -119,12 +112,12 @@ run_model.py           two session videos -> shooting report (settings: setting.
 src/
   common/   constants, trajectory format, seeding, video reading, figure colors
   nba/      SportVU + play-by-play -> free-throw trajectories (training data)
-  model/    arrival classifier (video), early-flight classifier + features + baselines (experiments), video-like noise, E1-E5 plots
+  model/    arrival classifier, ballistic fit, baselines, video-like noise, E1-E4 plots
   video/    ball detector (YOLO11), shot splitter, camera sync, rim tracking, calibration,
             clip -> 3-D trajectory (clip_analysis), folder of clips -> trajectories (session)
   report/   measure -> NBA reference -> what-if -> diagnose -> Korean text + figures
 scripts/               data download, dataset build, training, experiments E1-E6, presentation figures
-models/                arrival_classifier.joblib (video analysis), ft_classifier*.joblib (experiments), shooting_reference.json
+models/                arrival_classifier.joblib, shooting_reference.json
 input/                 side.mp4, behind.mp4 (session videos, not committed), outcomes.csv, recording guide
 result/                run_model.py output only (session1: report.txt, figures, shots.csv, clips/, trajectories/)
 experiments/           experiment tables and figures (E1-E6, YOLO fine-tuning curves)
