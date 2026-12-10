@@ -1,17 +1,18 @@
 # Swish or Miss
 
-**Predict whether a free throw goes in while the ball is still in the air - and tell the shooter what to fix.**
+**Track every free throw from two phone videos, call make or miss from where the ball arrives at the rim, and tell the shooter what to fix.**
 
 EF2039 Programming for AI, Term Project 01.
 
 ```
-phone video(s) ──YOLO11 (fine-tuned)──> ball pixels ──calibration──> 3-D trajectory (m)
-   side camera: front/back + height          gravity as a ruler            │
-   behind camera: left/right                 dribble-bounce time sync       │
-                                                                            ▼
-NBA SportVU tracking (3,927 free throws) ──physics features──> gradient boosting ──> P(made) every 0.04 s
-                                                                            │
-                                                     session report: what to work on first
+phone videos ──YOLO11 (fine-tuned)──> ball pixels ──calibration──> 3-D trajectory (m)
+   side camera: front/back + height       gravity + rim as rulers         │
+   behind camera: left/right              sound + dribble time sync       ▼
+                                                     parabola through the flight before the rim
+                                                                          │
+NBA SportVU (3,927 free throws) ──> gradient boosting on the arrival point ──> P(made) per shot
+                                                                          │
+                                                  shooting report: what to work on first
 ```
 
 Two AI parts:
@@ -83,8 +84,10 @@ python scripts/finetune_yolo.py --epochs 80   # weights/ball_yolo11m_ft.pt (~25 
 The side camera is calibrated with *gravity as a ruler*: during free flight the ball falls with
 9.81 m/s², so the pixel acceleration gives meters per pixel (the ball size is an independent check).
 The behind camera measures left/right using the ball's own width as the scale.
-The two videos are synchronized on a **dribble bounce** before the shot: the moment the ball hits the
-floor is found to a few milliseconds in both views (a physics fit through the falling and rising frames).
+The two videos are synchronized by their **sound** (one offset for the whole session), refined on a
+**dribble bounce** before each shot: the moment the ball hits the floor is found to a few milliseconds
+in both views (a physics fit through the falling and rising frames). Left/right is taken frame by
+frame at the same instant, so frames after the ball touches the rim never leak into the measurement.
 
 **From trajectory to arrival.** Release is when the ball rises through 2.6 m. Only the flight before the
 ball can touch the rim (more than 35 cm from the rim center) is used: a parabola with known gravity is
@@ -116,11 +119,11 @@ src/
   video/    ball detector (YOLO11), shot splitter, camera sync, rim tracking, calibration,
             clip -> 3-D trajectory (clip_analysis), folder of clips -> trajectories (session)
   report/   measure -> NBA reference -> what-if -> diagnose -> Korean text + figures
-scripts/               data download, dataset build, training, experiments E1-E6, presentation figures
+scripts/               data download, dataset build, training, experiments (E1-E4, E6), presentation figures
 models/                arrival_classifier.joblib, shooting_reference.json
 input/                 side.mp4, behind.mp4 (session videos, not committed), outcomes.csv, recording guide
 result/                run_model.py output only (session1: report.txt, figures, shots.csv, clips/, trajectories/)
-experiments/           experiment tables and figures (E1-E6, YOLO fine-tuning curves)
+experiments/           experiment tables and figures (E1-E4, E6, YOLO fine-tuning curves)
 data/                  training data, downloaded by scripts (NBA SportVU, Roboflow; not committed)
 ```
 
@@ -131,13 +134,12 @@ data/                  training data, downloaded by scripts (NBA SportVU, Robofl
 - **Fine-tuning data**: Roboflow "Basketball ball segments from shooting videos" (1,000 frames, one gym,
   one player), split by video for training. Check the dataset's license before redistributing the
   fine-tuned weights; `weights/ball_yolo11m_ft.pt` is committed (`scripts/finetune_yolo.py` rebuilds it).
-  Without it, the code falls back to the COCO-pretrained `yolo11m.pt`.
 - **Ultralytics YOLO11** is AGPL-3.0.
 
 ## Limitations
 
-- The fine-tuning images come from one gym and one player; detection in other places must be checked
-  on our own clips (E7).
-- The two-camera merge and the dribble sync are verified on synthetic data; real two-camera clips are
-  the final check.
-- Classifier labels come from NBA players; advice compares rim geometry only, not body-dependent values.
+- Free throws only; the rim position is set once per camera set-up (`setting.yaml`).
+- Ball spin is not measured.
+- One recorded session (30 shots, 10 made) so far.
+- The fine-tuning images come from one gym and one player; detection elsewhere should be checked
+  on the new clips (`result/rim_check_*.jpg`, detection rate in the run log).

@@ -9,18 +9,18 @@ venv/
 # Training data (NBA SportVU, Roboflow) is downloaded by scripts, never committed.
 data/
 
-# Model weights are auto-downloaded (Ultralytics / Hugging Face)
+# Model weights: pretrained YOLO weights are auto-downloaded by Ultralytics
 *.pt
 weights/*
 # the fine-tuned ball detector is part of the submission (run_model.py needs it, 39 MB)
 !weights/ball_yolo11m_ft.pt
 
 # Misc
+.DS_Store
 .cache/
 runs/
 mlruns/
 .ipynb_checkpoints/
-.gradio/
 
 # Test figures built from third-party images (not for the public repo)
 experiments/yolo/local_only/
