@@ -7,7 +7,7 @@ import numpy as np
 
 from src.common.constants import GRAVITY_MPS2, RELEASE_HEIGHT_M
 from src.common.trajectory import Trajectory
-from src.model.features import CLEAN_ENTRY_RADIUS_M, fit_ballistic, rim_crossing_time
+from src.model.ballistics import CLEAN_ENTRY_RADIUS_M, fit_ballistic, rim_crossing_time
 
 
 CONTACT_FREE_ALONG_M = 0.35          # the ball cannot touch the rim farther than this from its center

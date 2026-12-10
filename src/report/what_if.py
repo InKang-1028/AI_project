@@ -6,7 +6,7 @@ the rim -> the gain in P(made) ranks what to fix first.
 
 import numpy as np
 
-from src.model.features import rim_crossing_time
+from src.model.ballistics import rim_crossing_time
 from src.report.measure import _derived, arrival
 
 

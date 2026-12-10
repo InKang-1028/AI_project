@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 
 from src.common.constants import RIM_HEIGHT_M
-from src.model.features import evaluate_ballistic, rim_crossing_time
+from src.model.ballistics import evaluate_ballistic, rim_crossing_time
 
 
 FIGURE_TEXT = {"band": "성공한 NBA 자유투 (가운데 50 %)", "made": "성공", "missed": "실패", "unknown": "모름",

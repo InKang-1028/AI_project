@@ -64,6 +64,14 @@ class ArrivalClassifier:
             return 0.0
         return float(self.model.predict_proba(np.array([features]))[0, 1])
 
+    def probabilities(self, table):
+        """P(made) for every row of a table with FEATURES and 'backboard' (same rules as probability())."""
+        features = table[FEATURES].to_numpy(dtype=float)
+        result = self.model.predict_proba(np.nan_to_num(features))[:, 1]
+        result[(features[:, 0] > SURE_MISS_M) & ~table["backboard"].to_numpy(dtype=bool)] = 0.0
+        result[~np.all(np.isfinite(features), axis=1)] = np.nan
+        return result
+
     def save(self, path=MODEL_PATH):
         Path(path).parent.mkdir(parents=True, exist_ok=True)
         joblib.dump({"model": self.model, "features": FEATURES}, path)
