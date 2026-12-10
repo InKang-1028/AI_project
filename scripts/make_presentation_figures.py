@@ -181,7 +181,7 @@ def camera_drift():
     y = np.array([m.y for m in matches]) - sync["rim_behind"][1]
     shots = splits()["shot_time_s"] + sync["offset_s"]
 
-    figure, axes = plt.subplots(figsize=(9, 3.6))
+    figure, axes = plt.subplots(figsize=(5.4, 2.6))          # slide panel 4.45 in wide: text stays ~11 pt
     axes.axhline(0, color=GRID, lw=1)
     axes.plot(times[good], y[good], ".", color=BLUE, ms=6, label="rim up/down (y)")
     axes.plot(times[good], x[good], ".", color=ORANGE, ms=6, label="rim left/right (x)")
@@ -194,10 +194,10 @@ def camera_drift():
         axes.text((start + end) / 2, 190, "camera\nmoved", ha="center", va="top", color=INK_2, fontsize=10)
     for t in shots[(shots > 0) & (shots < duration)]:
         axes.axvline(t, color=INK_2, lw=0.5, alpha=0.35)
-    axes.set_xlabel("Behind-camera time (s)   (thin lines: shots)")
-    axes.set_ylabel("Rim position vs. the click (px)")
-    axes.set_title("Behind camera: rim position in the picture over the session", loc="left", color=INK)
-    axes.legend(frameon=False, loc="lower right")
+    axes.set_xlabel("time (s)   (thin lines: shots)")
+    axes.set_ylabel("rim shift (px)")
+    axes.set_title("Behind camera: rim drift over the session", loc="left", color=INK)
+    axes.legend(frameon=False, loc="upper right", fontsize=10)
     figure.savefig(OUT / "s7_camera_drift.png")
     plt.close(figure)
 
@@ -217,7 +217,7 @@ def physics_fit(clip="shot23"):
     along, _, height = evaluate_ballistic(params, t)
     keep = (along > -0.3) & ((height > RIM_HEIGHT_M - 0.05) | (t < 0.3))
 
-    figure, axes = plt.subplots(figsize=(9, 4.2))
+    figure, axes = plt.subplots(figsize=(7.4, 3.9))          # placed 6.7 in wide on the slide
     axes.plot(along[keep], height[keep], "--", color=ORANGE, lw=2, label="fitted parabola (gravity known)")
     axes.plot(after["along"], after["height"], "o", color="#b3b3b3", ms=5, label="near the rim (not used)")
     axes.plot(seen["along"], seen["height"], "o", color=BLUE, ms=6, label="flight before the rim (used)")
@@ -230,7 +230,7 @@ def physics_fit(clip="shot23"):
     axes.invert_xaxis()                                       # shooter on the left, rim on the right
     axes.set_xlabel("Distance to the rim center (m)")
     axes.set_ylabel("Height (m)")
-    axes.set_title(f"Real shot ({clip}): flight before the rim -> where it arrives at rim height", loc="left", color=INK)
+    axes.set_title(f"Real shot ({clip}): flight before the rim -> arrival point", loc="left", color=INK)
     axes.legend(frameon=False, loc="lower left")
     axes.set_aspect("equal", adjustable="datalim")
     figure.savefig(OUT / "s5_physics_fit.png")
@@ -279,7 +279,7 @@ def measurement_steps():
     table = pd.DataFrame(rows)
     table.round(3).to_csv(STEPS, index=False)
 
-    figure, (left, right) = plt.subplots(1, 2, figsize=(11, 4.2), sharey=False)
+    figure, (left, right) = plt.subplots(1, 2, figsize=(8.2, 3.2), sharey=False)   # placed 7.4 in wide
     names = table["step"].tolist()
     y = np.arange(len(names))[::-1]
     for axes, column, base, base_label, title in ((left, "auc", 0.5, "chance 0.5", "AUC"),
@@ -296,7 +296,7 @@ def measurement_steps():
         axes.set_yticks(y)
         axes.set_yticklabels(names if axes is left else [])
         axes.grid(axis="x", color=GRID)
-    figure.suptitle(f"Our session: same arrival model, measurement fixed step by step ({int(table['shots'].iloc[-1])} shots, backboard hits left out)",
+    figure.suptitle(f"Same model, measurement fixed step by step ({int(table['shots'].iloc[-1])} shots, no backboard hits)",
                     x=0.01, y=1.04, ha="left", color=INK)
     figure.savefig(OUT / "s7_measurement_steps.png")
     plt.close(figure)
