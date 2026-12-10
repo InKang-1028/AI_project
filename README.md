@@ -17,8 +17,9 @@ NBA SportVU tracking (3,927 free throws) ──physics features──> gradient 
 Two AI parts:
 1. **YOLO11** turns video into ball coordinates. The COCO-pretrained model misses most balls in
    flight (46 %), so it was fine-tuned on a public basketball dataset: **97 %** of balls in flight found on held-out videos.
-2. **A gradient boosting classifier** trained on real NBA free-throw trajectories predicts make / miss
-   from the first fraction of a second of flight.
+2. **Gradient boosting classifiers** trained on real NBA free-throw trajectories: for the video
+   analysis, P(made) from where and how the ball arrives at rim height (`src/model/arrival.py`);
+   for the NBA experiments E1-E5, make / miss from the first fraction of a second of flight.
 
 ## Results
 
@@ -61,7 +62,7 @@ Output in `result/`: `report.txt` (shooting report, Korean), figures, `shots.csv
 and `rim_check_<view>.jpg` (the rim position used, on a pixel grid). For a new camera set-up, set
 `rim: side: null` (and `behind: null`), run once, read the rim center from `result/rim_check_*.jpg`
 and put it into `setting.yaml`. Needs the fine-tuned ball detector `weights/ball_yolo11m_ft.pt`
-(`scripts/finetune_yolo.py`) and the classifier `models/ft_classifier_video.joblib`.
+(`scripts/finetune_yolo.py`) and the classifier `models/arrival_classifier.joblib`.
 
 Recording guide: [`input/README.md`](input/README.md).
 
@@ -71,7 +72,8 @@ python scripts/download_sportvu.py --num-games 100     # NBA tracking + play-by-
 python scripts/build_ft_dataset.py                      # -> data/processed/ft_*.parquet
 python scripts/run_experiments.py                       # E1-E5 -> experiments/
 python scripts/train_classifier.py              # models/ft_classifier.joblib (~1 min)
-python scripts/train_classifier.py --video-like # models/ft_classifier_video.joblib, used for video input
+python scripts/train_classifier.py --video-like # models/ft_classifier_video.joblib (experiments)
+python scripts/train_arrival_model.py           # models/arrival_classifier.joblib, used by run_model.py
 python scripts/build_shooting_reference.py    # models/shooting_reference.json
 python scripts/finetune_yolo.py --epochs 80   # weights/ball_yolo11m_ft.pt (~25 min on one GPU)
 ```
@@ -95,10 +97,19 @@ For video input a second model is trained on *video-like* copies of the NBA shot
 frames, calibration and sync errors; `src/model/video_noise.py`): video-like noise costs about 0.07 AUC, and
 training on it gives part of that back.
 
+**Video analysis: P(made) from the arrival.** `run_model.py` sees the whole flight before the rim, so
+the shot is judged by where and how the ball arrives at rim height: distance from the rim center,
+front/back depth and entry angle (`src/model/arrival.py`). Release values are left out: they depend on
+the shooter's body and style (a 63 degree launch, beyond every NBA free throw, confused the
+early-flight model although the ball arrived in the middle of the rim). Trained on video-like copies of
+the NBA shots, measured exactly like our videos; P(made) falls with the distance (monotonic
+constraint), and a ball arriving more than 40 cm from the rim center (35 cm rim contact + 5 cm
+measurement margin) without the backboard is a sure miss.
+
 **Shooting report** (`src/report/`):
 measure (physics) -> compare with the middle 50 % of *made* NBA free throws (data) -> findings (rules)
--> rank them by a *what-if*: each shot is re-simulated with one thing fixed and the classifier scores
-it (model) -> fixed sentences with the numbers. Only rim-relative geometry (entry angle, depth,
+-> rank them by a *what-if*: each shot is re-simulated with one thing fixed and the arrival classifier
+scores it (model) -> fixed sentences with the numbers. Only rim-relative geometry (entry angle, depth,
 left/right) is compared with NBA players; release speed and height depend on body size.
 
 ## Repository
@@ -108,12 +119,12 @@ run_model.py           two session videos -> shooting report (settings: setting.
 src/
   common/   constants, trajectory format, seeding, video reading, figure colors
   nba/      SportVU + play-by-play -> free-throw trajectories (training data)
-  model/    physics features, classifier, baselines, live P(made), video-like noise, E1-E5 plots
+  model/    arrival classifier (video), early-flight classifier + features + baselines (experiments), video-like noise, E1-E5 plots
   video/    ball detector (YOLO11), shot splitter, camera sync, rim tracking, calibration,
             clip -> 3-D trajectory (clip_analysis), folder of clips -> trajectories (session)
   report/   measure -> NBA reference -> what-if -> diagnose -> Korean text + figures
 scripts/               data download, dataset build, training, experiments E1-E6, presentation figures
-models/                ft_classifier.joblib (NBA), ft_classifier_video.joblib (video input), shooting_reference.json
+models/                arrival_classifier.joblib (video analysis), ft_classifier*.joblib (experiments), shooting_reference.json
 input/                 side.mp4, behind.mp4 (session videos, not committed), outcomes.csv, recording guide
 result/                run_model.py output only (session1: report.txt, figures, shots.csv, clips/, trajectories/)
 experiments/           experiment tables and figures (E1-E6, YOLO fine-tuning curves)

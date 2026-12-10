@@ -25,8 +25,8 @@ split:                       # whole-session video -> one clip per shot
 
 analysis:
   side_band: true            # side camera far away: run the ball detector on a band around the rim row
-  decision_time_s: 0.4       # live prediction: P(made) this long after release
-  classifier: models/ft_classifier_video.joblib
+  frame_step_side: 1         # side camera: detect the ball on every n-th frame of each clip (2: 60 fps -> 30 fps)
+  classifier: models/arrival_classifier.joblib   # P(made) from the arrival at the rim (scripts/train_arrival_model.py)
   ball_detector: weights/ball_yolo11m_ft.pt
   use_cache: true            # keep ball detections in .cache/detections (a second run takes seconds)
 

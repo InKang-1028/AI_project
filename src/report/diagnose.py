@@ -29,7 +29,7 @@ class Shot:
     params: dict
     measurements: dict
     made: int = -1                   # observed outcome: 1 / 0 / -1 unknown
-    p_made: float = np.nan           # classifier at the decision time (live prediction)
+    p_made: float = np.nan           # classifier on the flight before the rim
 
 @dataclass
 class Finding:
@@ -141,7 +141,9 @@ def shot_feedback(row, reference):
     targets = reference["made_percentiles"]
     notes = []
     depth = row["depth"]
-    if np.isfinite(depth):
+    if row.get("backboard", False):
+        notes.append("백보드 맞음")
+    elif np.isfinite(depth):
         if depth > targets["depth"]["p90"]:
             notes.append(f"{depth * 100:.0f} cm 짧음")
         elif depth < targets["depth"]["p10"]:
@@ -158,6 +160,8 @@ def shot_feedback(row, reference):
             notes.append(f"아크 낮음 ({entry:.0f}°)")
         elif entry > targets["entry_angle_deg"]["p90"]:
             notes.append(f"아크 높음 ({entry:.0f}°)")
+    if row.get("clean", False):
+        notes.insert(0, "클린")
     return ", ".join(notes) if notes else "좋은 슛 (성공 범위 안)"
 
 def consistency_table(table, reference):
@@ -226,6 +230,8 @@ def make_report(shots, classifier, reference):
         "made": int((known["made"] == 1).sum()) if len(known) else None,
         "shots_with_outcome": int(len(known)),
         "has_lateral": bool(table["has_lateral"].any()) if len(table) else False,
+        "clean_made": int((known["clean"] & (known["made"] == 1)).sum()) if len(known) else None,
+        "backboard": int(table["backboard"].sum()) if len(table) else 0,
         "trends_reliable": len(shots) >= MIN_SHOTS_FOR_TRENDS,
         "means": {quantity: float(table[quantity].median()) if table[quantity].notna().any() else float("nan")
                   for quantity in REFERENCE_QUANTITIES if quantity in table},

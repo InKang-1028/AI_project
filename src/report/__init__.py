@@ -33,7 +33,6 @@ Sign conventions (same as src/trajectory.py):
 import json
 from pathlib import Path
 
-from src.model.live import live_probability
 from src.report.diagnose import Shot, make_report
 from src.report.figures import plot_report_figures
 from src.report.measure import measure_shot
@@ -57,12 +56,17 @@ def write_report(shots, classifier, output_dir, reference=None):
     return report
 
 
-def to_shot(trajectory, classifier, decision_time):
-    """Trajectory -> Shot (measurements + P(made) at decision_time), or None if it cannot be measured."""
+def to_shot(trajectory, classifier):
+    """
+    Trajectory -> Shot, or None if it cannot be measured. P(made) comes from the arrival
+    classifier (src/model/arrival.py): where and how the ball reaches rim height, measured
+    from the flight before the rim - nothing after the ball comes near the rim is used.
+    """
     measured, reason = measure_shot(trajectory, return_reason=True)
     if measured is None:
         print(f"  {trajectory.shot_id}: skipped - {reason}")
         return None
     params, measurements = measured
     return Shot(trajectory.shot_id, params, measurements, made=int(trajectory.made),
-                p_made=live_probability(classifier, trajectory, decision_time))
+                p_made=classifier.probability(measurements["depth"], measurements["lateral"],
+                                              measurements["entry_angle_deg"], measurements["backboard"]))

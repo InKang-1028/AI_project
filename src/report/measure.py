@@ -7,7 +7,7 @@ import numpy as np
 
 from src.common.constants import GRAVITY_MPS2, RELEASE_HEIGHT_M
 from src.common.trajectory import Trajectory
-from src.model.features import fit_ballistic, rim_crossing_time
+from src.model.features import CLEAN_ENTRY_RADIUS_M, fit_ballistic, rim_crossing_time
 
 
 CONTACT_FREE_ALONG_M = 0.35          # the ball cannot touch the rim farther than this from its center
@@ -21,6 +21,12 @@ MAX_RELEASE_HEIGHT_ERROR_M = 0.3     # the fitted height at t = 0 must be close 
 RELEASE_ALONG_RANGE_M = (3.3, 5.0)   # distance to the rim center at release
 
 MAX_FIT_RMSE_M = 0.15
+
+# The backboard is 0.38 m behind the rim center, so the ball's center cannot get farther than
+# 0.38 - 0.12 (ball radius) = 0.26 m past it. A parabola that crosses rim height beyond that
+# went through the backboard: the ball hit the backboard (a free throw should not). Its depth
+# is then set to this limit, so a hit on the backboard does not count as "44 cm long".
+BACKBOARD_DEPTH_M = -0.26
 
 def contact_free_flight(trajectory):
     """Frames after release and before the ball first comes near the rim."""
@@ -53,6 +59,23 @@ def _derived(params, gravity=GRAVITY_MPS2):
             values["lateral"] = b0 + b1 * entry_time
     return values
 
+def arrival(params):
+    """
+    How a parabola arrives at rim height: depth (backboard limit applied), left/right,
+    entry angle, backboard hit, clean (in without touching the rim). Used for measured
+    shots and for the re-simulated ones of the what-if.
+    """
+    values = _derived(params)
+    depth, lateral = values["depth"], values["lateral"]
+    backboard = bool(np.isfinite(depth) and depth < BACKBOARD_DEPTH_M)
+    if backboard:
+        depth = BACKBOARD_DEPTH_M
+    # Clean: the ball's center crosses rim height within rim radius - ball radius (~11 cm) of the
+    # rim center, so it goes in without touching the rim (without the behind camera: depth only).
+    off_center = np.hypot(depth, lateral if np.isfinite(lateral) else 0.0)
+    return {"depth": depth, "lateral": lateral, "entry_angle_deg": values["entry_angle_deg"], "backboard": backboard,
+            "clean": bool(np.isfinite(off_center) and off_center < CLEAN_ENTRY_RADIUS_M)}
+
 def check_flight(params, rmse):
     """Reason why this fit is not a clean free-throw flight, or None if it is."""
     if abs(params["height"][0] - RELEASE_HEIGHT_M) > MAX_RELEASE_HEIGHT_ERROR_M:
@@ -82,5 +105,6 @@ def measure_shot(trajectory, return_reason=False):
     if reason:
         return rejected(reason)
     measurements = _derived(params)
+    measurements.update(arrival(params))
     measurements.update(fit_rmse=rmse, frames=len(flight.t), has_lateral=flight.has_lateral)
     return ((params, measurements), None) if return_reason else (params, measurements)

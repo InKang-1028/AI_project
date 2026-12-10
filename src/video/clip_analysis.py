@@ -76,16 +76,20 @@ def _contact_free_mask(trajectory):
 
 
 def side_video_to_trajectory(video_path, rim_px, detector=None, meters_per_pixel=None, scale_mode="gravity",
-                             region=None, progress=None):
+                             region=None, progress=None, frame_step=1):
     """
     Run the side-camera pipeline. Raises ValueError when no shot is found.
+
+    frame_step: run the detector on every n-th frame of the whole clip (2: a 60 fps clip is
+                analysed at 30 fps, still finer than the 25 fps NBA data the classifier learned from).
 
     scale_mode: "gravity" (default) - gravity as a ruler, refined after a first pass
                 "ball"              - ball width only
                 ignored when meters_per_pixel is given explicitly
     """
     detector = detector or BallDetector()
-    candidates, frame_times, _ = detector.detect_video(video_path, region=region, progress=progress)
+    candidates, frame_times, _ = detector.detect_video(video_path, region=region, progress=progress,
+                                                       frame_step=frame_step)
     ball_track = link_ball_track(candidates, frame_times)
     if ball_track["x_px"].notna().sum() < 5:
         raise ValueError("the ball was detected in fewer than 5 frames")

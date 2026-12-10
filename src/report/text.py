@@ -19,6 +19,10 @@ def _summary_lines(report, reference):
     lines = []
     if known:
         lines.append(f"성공 {made}/{known} ({made / known:.0%}). NBA 자유투 평균 성공률은 {reference['made_rate']:.0%}입니다.")
+        if made:
+            lines.append(f"클린 성공(림에 안 닿고 들어감) {report['clean_made']}개, 림에 맞고 들어감 {made - report['clean_made']}개.")
+    if report["backboard"]:
+        lines.append(f"백보드에 맞은 슛 {report['backboard']}개: 자유투는 백보드 없이 림 안으로 바로 넣어야 합니다.")
     recommended = [f for f in report["findings"] if f["gain"] is None or f["gain"] >= MIN_GAIN_TO_RECOMMEND]
     if recommended:
         top = recommended[0]
@@ -115,20 +119,22 @@ def report_markdown(report, reference, figure_names=()):
             lines += [f"| {names[name]} | {values['p_before']:.2f} | {values['p_after']:.2f} | {values['shots']} |"]
         lines += [""]
 
-    lines += ["## 슛별 결과", "", "| 슛 | 결과 | 실시간 예측 | 진입각 | 앞뒤 | 좌우 | 피드백 |",
+    lines += ["## 슛별 결과", "", "| 슛 | 결과 | 성공 확률 | 진입각 | 앞뒤 | 좌우 | 피드백 |",
               "|---|---|---|---|---|---|---|"]
     for row in report["shot_table"].itertuples():
         outcome = {1: "성공", 0: "실패"}.get(row.made, "?")
         lateral_text = f"{row.lateral * 100:+.0f} cm" if np.isfinite(row.lateral) else "-"
         p_text = f"{row.p_made:.2f}" if np.isfinite(row.p_made) else "-"
+        depth_text = "백보드" if row.backboard else f"{row.depth * 100:+.0f} cm"
         lines += [f"| {row.shot_id} | {outcome} | {p_text} | {row.entry_angle_deg:.1f}° | "
-                  f"{row.depth * 100:+.0f} cm | {lateral_text} | {row.feedback} |"]
+                  f"{depth_text} | {lateral_text} | {row.feedback} |"]
     for name in figure_names:
         lines += ["", f"![{Path(name).stem}]({name})"]
     lines += ["", "---",
               "공의 궤적으로 측정(물리). 기준 범위는 성공한 NBA 자유투 "
               f"{reference['made_shots']}개, 고칠 점 순서는 학습된 분류기의 '만약' 계산. "
-              "실시간 예측은 공이 손을 떠나고 0.4초 뒤의 성공 확률입니다."]
+              "성공 확률은 림에 닿기 전까지의 궤적으로 잰 도착 위치와 진입각으로 분류기가 계산한 값입니다 "
+              "(림 중심에서 40 cm 넘게 벗어나고 백보드도 안 맞으면 0)."]
     return "\n".join(lines) + "\n"
 
 def _display_width(text):

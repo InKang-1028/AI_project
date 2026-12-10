@@ -85,7 +85,7 @@ def session_box_scale(clips, rims, rim_behind, detector):
 
 
 def trajectories_from_videos(folder, rim_side, rim_behind, trajectory_dir, side_band=False, keep_unpaired=False,
-                             detector=None):
+                             detector=None, frame_step_side=1):
     """
     Every shot clip of a folder -> one Trajectory each (also saved as trajectory_dir/<clip>.csv).
     made = outcomes.csv (clip,made) if given, else the outcome seen in the video (1 / 0, -1 unknown).
@@ -107,7 +107,8 @@ def trajectories_from_videos(folder, rim_side, rim_behind, trajectory_dir, side_
         clip_rim_behind = rims.get(name, {}).get("behind", rim_behind)
         try:
             region = rim_band(side_video, clip_rim_side[1]) if side_band else None
-            result = side_video_to_trajectory(side_video, clip_rim_side, detector, region=region)
+            result = side_video_to_trajectory(side_video, clip_rim_side, detector, region=region,
+                                              frame_step=frame_step_side)
             if behind_video is not None and clip_rim_behind is not None:
                 add_behind_view(result, side_video, behind_video, clip_rim_behind, detector, box_scale=box_scale)
         except ValueError as error:

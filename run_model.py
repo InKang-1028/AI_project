@@ -8,7 +8,7 @@ Steps (settings in setting.yaml):
     1. rim     check the rim position of each camera (result/rim_check_<view>.jpg)
     2. split   find every shot in input/side.mp4 (+ input/behind.mp4), sync the two
                cameras, cut one clip per shot (result/clips/)
-    3. analyse ball detection -> 3-D trajectory of each shot -> live P(made)
+    3. analyse ball detection -> 3-D trajectory of each shot -> P(made) from the flight before the rim
     4. report  measurements vs made NBA free throws, what to fix first, consistency,
                session flow, per-shot feedback (result/report.txt + figures)
 
@@ -145,7 +145,7 @@ def main():
     cores = use_all_cores()
 
     from src.video.ball_detector import DEFAULT_CACHE_DIR, BallDetector
-    from src.model.ft_classifier import FreeThrowClassifier
+    from src.model.arrival import ArrivalClassifier
     from src.report import to_shot, write_report
     from src.video.session import trajectories_from_videos
     from src.video.shot_splitter import split_session
@@ -185,14 +185,14 @@ def main():
     times["split"] = time.time() - step
     log(f"  {len(table)} clips ({times['split']:.0f} s)")
 
-    log("3/4 analyse the clips (ball -> 3-D trajectory -> live prediction)")
+    log("3/4 analyse the clips (ball -> 3-D trajectory -> P(made))")
     step = time.time()
     trajectories = trajectories_from_videos(clips_dir, rims["side"], rims.get("behind"), output_dir / "trajectories",
                                             side_band=analysis.get("side_band", True),
+                                            frame_step_side=analysis.get("frame_step_side", 1),
                                             keep_unpaired=split.get("keep_unpaired", False), detector=detector)
-    classifier = FreeThrowClassifier.load(analysis["classifier"])
-    shots = [shot for shot in (to_shot(trajectory, classifier, analysis.get("decision_time_s", 0.4))
-                               for trajectory in trajectories) if shot is not None]
+    classifier = ArrivalClassifier.load(analysis["classifier"])
+    shots = [shot for shot in (to_shot(trajectory, classifier) for trajectory in trajectories) if shot is not None]
     times["analyse"] = time.time() - step
     log(f"  {len(shots)} of {len(trajectories)} shots measured ({times['analyse']:.0f} s)")
     if not shots:

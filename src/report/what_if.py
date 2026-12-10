@@ -1,26 +1,20 @@
 """
-3. What if (model): each shot is re-simulated with one thing fixed (physics) and the trained
-classifier scores the fixed shot -> the gain in P(made) ranks what to fix first.
+3. What if (model): each shot is re-simulated with one thing fixed (physics: a new parabola),
+and the arrival classifier (src/model/arrival.py) scores where and how the fixed shot reaches
+the rim -> the gain in P(made) ranks what to fix first.
 """
 
 import numpy as np
 
-from src.common.trajectory import Trajectory
-from src.model.features import evaluate_ballistic, rim_crossing_time
-from src.report.measure import _derived
+from src.model.features import rim_crossing_time
+from src.report.measure import _derived, arrival
 
 
-SIMULATION_STEP_S = 0.04             # SportVU frame time, as in training
-
-SIMULATION_OBS_TIME_S = 0.80         # the classifier scores the first 0.8 s of the (re-simulated) flight
-
-def simulate(params, has_lateral, obs_time=SIMULATION_OBS_TIME_S):
-    """A clean trajectory (SportVU frame times) from parabola parameters."""
-    times = np.arange(0.0, obs_time + 1e-9, SIMULATION_STEP_S)
-    along, lateral, height = evaluate_ballistic(params, times)
-    if not has_lateral:
-        lateral = np.full_like(times, np.nan)
-    return Trajectory(times, along, lateral, height)
+def score(classifier, params, has_lateral):
+    """P(made) of a parabola from its arrival at rim height."""
+    values = arrival(params)
+    lateral = values["lateral"] if has_lateral else np.nan
+    return classifier.probability(values["depth"], lateral, values["entry_angle_deg"], values["backboard"])
 
 def _with_launch(params, speed, angle_deg):
     """Same release point and sideways speed, new speed / angle in the vertical plane."""
@@ -108,8 +102,8 @@ def what_if(shots, classifier, reference):
             if fixed is None:
                 continue
             has_lateral = shot.measurements["has_lateral"]
-            before.append(classifier.predict_trajectory(simulate(shot.params, has_lateral), SIMULATION_OBS_TIME_S)[0])
-            after.append(classifier.predict_trajectory(simulate(fixed, has_lateral), SIMULATION_OBS_TIME_S)[0])
+            before.append(score(classifier, shot.params, has_lateral))
+            after.append(score(classifier, fixed, has_lateral))
         if before:
             results[name] = (float(np.mean(before)), float(np.mean(after)), len(before))
     return results
