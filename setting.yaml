@@ -2,7 +2,7 @@
 # Run: python3 run_model.py            (or: python3 run_model.py --settings other.yaml)
 
 input:
-  folder: input              # the two whole-session videos are here
+  folder: input/demo              # the two whole-session videos are here
   side: side.mp4             # side camera (required)
   behind: behind.mp4         # behind camera (optional: without it, left/right cannot be measured)
   outcomes: outcomes.csv     # optional CSV "clip,made" (made = 1 / 0) with the real outcome of each clip
