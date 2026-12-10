@@ -34,6 +34,8 @@ import pandas as pd
 import torch
 from ultralytics import YOLO
 
+from src.video_io import open_video
+
 SPORTS_BALL_CLASS_ID = 32
 PERSON_CLASS_ID = 0
 PERSON_CONFIDENCE = 0.4         # people are large and easy; a higher bar avoids clutter
@@ -112,16 +114,18 @@ class BallDetector:
         """Detect balls in a list of BGR frames -> list (per frame) of list[Detection]."""
         return self._predict(frames)[0]
 
-    def detect_video(self, video_path, region=None, start_time=0.0, end_time=None, progress=None):
+    def detect_video(self, video_path, region=None, start_time=0.0, end_time=None, progress=None, frame_step=1):
         """
         Run detection on every frame of a video.
 
         region: optional (x0, y0, x1, y1) pixel box to search in (speeds up and
                 helps small balls); coordinates in the output stay full-frame.
+        frame_step: run YOLO on every n-th frame only (a coarse scan of a long video,
+                e.g. src/shot_splitter.py); the skipped frames are not decoded.
         Returns (ball candidates per frame, frame times in seconds, frame size (w, h),
                  person boxes per frame - empty lists unless show_people=True).
         """
-        capture = cv2.VideoCapture(str(video_path))
+        capture = open_video(video_path)
         if not capture.isOpened():
             raise FileNotFoundError(f"cannot open video: {video_path}")
         frame_size = (int(capture.get(cv2.CAP_PROP_FRAME_WIDTH)), int(capture.get(cv2.CAP_PROP_FRAME_HEIGHT)))
@@ -144,6 +148,11 @@ class BallDetector:
 
         frame_index = 0
         while True:
+            if frame_index % frame_step:
+                frame_index += 1
+                if not capture.grab():
+                    break
+                continue
             ok, frame = capture.read()
             if not ok:
                 break

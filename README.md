@@ -63,6 +63,9 @@ python swish.py nba --shooter "Andre Drummond"          # -> results/report/andr
 
 **Your own shots** (recording guide: [`data/our_shots/README.md`](data/our_shots/README.md)):
 ```bash
+# one long video per camera -> one clip per shot (shot01_side.mp4, shot01_behind.mp4, ...)
+python swish.py split data/our_shots/session1 --side side_full.mp4 --behind behind_full.mp4 \
+    --rim-side 1530,412 --rim-behind 962,388
 python swish.py video data/our_shots/session1 --rim-side 1530,412 --rim-behind 962,388
 python predict_video.py --side shot01_side.mp4 --rim-side 1530,412   # one clip, overlay video
 python app.py                                                        # Gradio demo
@@ -104,13 +107,16 @@ left/right) is compared with NBA players; release speed and height depend on bod
 ## Repository
 
 ```
-swish.py               session -> shooting report (video / trajectory CSVs / NBA demo)
+swish.py               session -> shooting report (split long videos / video / trajectory CSVs / NBA demo)
 predict_video.py       one clip -> overlay video, P(made) curve, JSON
 app.py                 Gradio demo
 src/
   sportvu_loader.py  pbp_loader.py  shot_extractor.py   NBA data -> free-throw trajectories
   trajectory.py  features.py  ft_classifier.py  baselines.py
   ball_detector.py  calibration.py  sync_views.py  merge_views.py  video_pipeline.py
+  shot_splitter.py     whole-session videos -> one clip per shot
+  rim_tracker.py       rim position per clip (tripod sag / camera moved)
+  video_io.py          upright frames from portrait phone videos (rotation flag)
   video_noise.py       video-like copies of NBA shots (E8)
   shooting_report.py   session report
   visualize.py

@@ -23,6 +23,7 @@ import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
 from src.ball_detector import BallDetector  # noqa: E402
+from src.video_io import open_video  # noqa: E402
 from src.constants import RIM_HEIGHT_M, RIM_RADIUS_M  # noqa: E402
 from src.features import OBSERVATION_TIMES_S, extract_features  # noqa: E402
 from src.ft_classifier import FreeThrowClassifier, video_model_path  # noqa: E402
@@ -107,7 +108,7 @@ def first_frame(video_path, at_fraction=0.5):
     """A frame from the middle of the clip so the user can click the rim."""
     if not video_path:
         return None
-    capture = cv2.VideoCapture(video_path)
+    capture = open_video(video_path)
     total = int(capture.get(cv2.CAP_PROP_FRAME_COUNT))
     capture.set(cv2.CAP_PROP_POS_FRAMES, int(total * at_fraction))
     ok, frame = capture.read()

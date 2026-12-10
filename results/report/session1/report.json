@@ -1,0 +1,68 @@
+{
+  "shots": 30,
+  "made": 10,
+  "shots_with_outcome": 30,
+  "has_lateral": true,
+  "trends_reliable": true,
+  "means": {
+    "launch_angle_deg": 54.00015229919228,
+    "entry_angle_deg": 49.71856504856841,
+    "depth": -0.027410641435950733,
+    "lateral": -0.01786639830479194,
+    "apex_height": 4.225846684904571,
+    "release_speed": 6.925770274607126
+  },
+  "what_if": {
+    "depth": {
+      "p_before": 0.26179999428513906,
+      "p_after": 0.4413201959701532,
+      "gain": 0.17952020168501415,
+      "shots": 30
+    },
+    "arc": {
+      "p_before": 0.26179999428513906,
+      "p_after": 0.27847946549854846,
+      "gain": 0.016679471213409403,
+      "shots": 30
+    },
+    "lateral": {
+      "p_before": 0.26179999428513906,
+      "p_after": 0.41191945707492955,
+      "gain": 0.1501194627897905,
+      "shots": 30
+    }
+  },
+  "findings": [
+    {
+      "key": "depth",
+      "title": "Scattered front / back",
+      "detail": "The typical shot is fine (-3 cm), but 30% of your shots were clearly short, 33% clearly long (NBA shots overall: 31% outside the made range). Tip: the typical shot is fine, the shots are not repeatable - slow, identical routine.",
+      "gain": 0.17952020168501415,
+      "mean_m": -0.027410641435950733,
+      "short_share": 0.3,
+      "long_share": 0.3333333333333333
+    },
+    {
+      "key": "lateral",
+      "title": "Scattered left / right",
+      "detail": "The typical shot is fine (-2 cm), but 20% of your shots were clearly left, 37% clearly right (NBA shots overall: 25% outside the made range). Tip: the typical shot is fine, the shots are not repeatable - slow, identical routine.",
+      "gain": 0.1501194627897905,
+      "mean_m": -0.01786639830479194,
+      "left_share": 0.2,
+      "right_share": 0.36666666666666664
+    },
+    {
+      "key": "arc",
+      "title": "Arc too high",
+      "detail": "Typical (median) entry angle 50 deg (made NBA free throws: 44-48 deg). A very high arc needs more power and is harder to control. Tip: flatten slightly.",
+      "gain": 0.016679471213409403,
+      "mean_entry_angle_deg": 49.71856504856841
+    },
+    {
+      "key": "consistency",
+      "title": "Inconsistent release",
+      "detail": "launch angle varies by +-3.7 deg (a typical NBA shooter: +-1.4 deg); release speed varies by +-0.20 m/s (a typical NBA shooter: +-0.11 m/s); depth varies by +-26 cm (a typical NBA shooter: +-12 cm). Tip: repeat the same routine and rhythm every shot.",
+      "gain": null
+    }
+  ]
+}

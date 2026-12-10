@@ -225,6 +225,7 @@ def render_side_overlay(video_path, output_path, result, probabilities, predicte
     import cv2
 
     from src.sync_views import ffmpeg_executable
+    from src.video_io import open_video
 
     calibration = result.calibration
     release_clock = result.trajectory.meta["release_clock_s"]
@@ -233,7 +234,7 @@ def render_side_overlay(video_path, output_path, result, probabilities, predicte
     call_row = probabilities[probabilities["obs_time"] >= decision_time - 1e-9].head(1)
     call_probability = float(call_row["probability"].iloc[0]) if len(call_row) else np.nan
 
-    capture = cv2.VideoCapture(str(video_path))
+    capture = open_video(video_path)
     fps = capture.get(cv2.CAP_PROP_FPS) or 30.0
     size = (int(capture.get(cv2.CAP_PROP_FRAME_WIDTH)), int(capture.get(cv2.CAP_PROP_FRAME_HEIGHT)))
     font_scale = max(size[0] / 1600.0, 0.6)
@@ -313,6 +314,7 @@ def plot_detection_debug(video_path, result, output_path, num_frames=4, inset_cr
     import cv2
 
     from src.calibration import measure_gravity
+    from src.video_io import open_video
 
     track = result.ball_track.dropna(subset=["x_px"])
     release_clock = result.trajectory.meta["release_clock_s"]
@@ -323,7 +325,7 @@ def plot_detection_debug(video_path, result, output_path, num_frames=4, inset_cr
     grid = figure.add_gridspec(2, max(num_frames, 3), height_ratios=[1, 1.15])
 
     # --- Top: frames with boxes ------------------------------------------------
-    capture = cv2.VideoCapture(str(video_path))
+    capture = open_video(video_path)
     for column, row in enumerate(picks.itertuples()):
         capture.set(cv2.CAP_PROP_POS_MSEC, row.time_s * 1000.0)
         ok, frame = capture.read()

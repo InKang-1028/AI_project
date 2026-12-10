@@ -1,0 +1,19 @@
+{
+  "audio_offset_s": -51.88,
+  "shots_offset_s": -52.00453125,
+  "paired_shots": 32,
+  "side_shots": 34,
+  "behind_shots": 35,
+  "method": "shots + audio",
+  "offset_s": -51.88,
+  "side_video": "data/our_shots/IMG_1883.mp4",
+  "behind_video": "data/our_shots/KakaoTalk_Video_2026-12-10-18-24-45.mp4",
+  "rim_side": [
+    759.0,
+    898.0
+  ],
+  "rim_behind": [
+    514.0,
+    835.0
+  ]
+}

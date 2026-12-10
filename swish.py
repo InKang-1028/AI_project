@@ -5,6 +5,9 @@ Swish or Miss - analyse a whole shooting session and write a shooting report.
            -> session report: what to work on first (src/shooting_report.py)
 
 Modes
+    split        cut one long recording per camera into one clip per shot (src/shot_splitter.py):
+                 --side / --behind are the whole-session videos, the folder is where the
+                 clips go (shot01_side.mp4, shot01_behind.mp4, ..., splits.csv)
     video        a folder of clips, one shot per clip. "<name>_side.mp4" (+ optional
                  "<name>_behind.mp4" for left/right) or plain "<name>.mp4" (side only).
                  Optional outcomes.csv (clip,made) with the real results; otherwise the
@@ -14,6 +17,8 @@ Modes
     nba          demo on one NBA player's real free throws (SportVU tracking data)
 
 Usage
+    python swish.py split data/our_shots/session1 --side raw/side.mp4 --behind raw/behind.mp4 \
+        --rim-side 1530,412 --rim-behind 962,388
     python swish.py video data/our_shots/session1 --rim-side 1530,412 --rim-behind 962,388
     python swish.py trajectories results/report/session1/trajectories
     python swish.py nba --shooter "DeAndre Jordan"
@@ -77,8 +82,28 @@ def clips_in(folder):
     return clips
 
 
-def trajectories_from_videos(folder, rim_side, rim_behind, trajectory_dir):
+def per_clip_rims(folder):
+    """{clip: {"side": (x, y), "behind": (x, y)}} from the rim columns of splits.csv (swish.py split)."""
+    path = folder / "splits.csv"
+    if not path.exists():
+        return {}
+    table = pd.read_csv(path)
+    rims = {}
+    for view in ("side", "behind"):
+        if f"rim_{view}_x" not in table:
+            continue
+        for row in table.itertuples():
+            x, y = getattr(row, f"rim_{view}_x"), getattr(row, f"rim_{view}_y")
+            if np.isfinite(x) and np.isfinite(y):
+                rims.setdefault(str(row.clip), {})[view] = (float(x), float(y))
+    if rims:
+        print(f"  rim position per clip from {path.name} (camera drift tracked)")
+    return rims
+
+
+def trajectories_from_videos(folder, rim_side, rim_behind, trajectory_dir, side_band=False):
     from src.ball_detector import BallDetector
+    from src.shot_splitter import rim_band
     from src.video_pipeline import add_behind_view, side_video_to_trajectory
 
     outcomes = {}
@@ -86,15 +111,19 @@ def trajectories_from_videos(folder, rim_side, rim_behind, trajectory_dir):
         table = pd.read_csv(folder / "outcomes.csv")
         outcomes = dict(zip(table["clip"].astype(str), table["made"].astype(int)))
 
+    rims = per_clip_rims(folder)
     detector = BallDetector()
     trajectory_dir.mkdir(parents=True, exist_ok=True)
     trajectories = []
     for name, (side_video, behind_video) in clips_in(folder).items():
         print(f"  {name}: {side_video.name}" + (f" + {behind_video.name}" if behind_video else ""))
+        clip_rim_side = rims.get(name, {}).get("side", rim_side)
+        clip_rim_behind = rims.get(name, {}).get("behind", rim_behind)
         try:
-            result = side_video_to_trajectory(side_video, rim_side, detector)
-            if behind_video is not None and rim_behind is not None:
-                add_behind_view(result, side_video, behind_video, rim_behind, detector)
+            region = rim_band(side_video, clip_rim_side[1]) if side_band else None
+            result = side_video_to_trajectory(side_video, clip_rim_side, detector, region=region)
+            if behind_video is not None and clip_rim_behind is not None:
+                add_behind_view(result, side_video, behind_video, clip_rim_behind, detector)
         except ValueError as error:
             print(f"    skipped: {error}")
             continue
@@ -129,20 +158,51 @@ def trajectories_from_nba(shooter, max_shots):
 
 
 # ---------------------------------------------------------------------------
+def split(parser, args):
+    from src.shot_splitter import split_session
+
+    if args.folder is None or args.side is None or args.rim_side is None:
+        parser.error("split mode needs the output folder, --side and --rim-side x,y")
+    shot_times = [float(value) for value in args.shot_times.split(",")] if args.shot_times else None
+    print(f"split {args.side.name}" + (f" + {args.behind.name}" if args.behind else "") + f" -> {args.folder}")
+    table = split_session(args.side, args.folder, args.rim_side, args.behind, args.rim_behind,
+                          offset_s=args.offset, shot_times=shot_times, start_s=args.start, end_s=args.end,
+                          paired_only=args.paired_only)
+    print(f"{len(table)} clips -> {args.folder} (check them, then: python swish.py video {args.folder} "
+          f"--rim-side ... [--rim-behind ...])")
+    return table
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("mode", choices=["video", "trajectories", "nba"])
-    parser.add_argument("folder", nargs="?", type=Path, help="clips (video) or CSVs (trajectories)")
+    parser.add_argument("mode", choices=["split", "video", "trajectories", "nba"])
+    parser.add_argument("folder", nargs="?", type=Path,
+                        help="clips (video), CSVs (trajectories) or the output folder (split)")
+    parser.add_argument("--side", type=Path, help="split: whole-session side video")
+    parser.add_argument("--behind", type=Path, help="split: whole-session behind video (optional)")
+    parser.add_argument("--start", type=float, default=0.0,
+                        help="split: ignore shots before this time of the side video (s), e.g. camera set-up")
+    parser.add_argument("--end", type=float, help="split: ignore shots after this time of the side video (s)")
+    parser.add_argument("--shot-times", help="split: comma-separated side-video times (s) of the shots, "
+                                             "instead of finding them")
+    parser.add_argument("--paired-only", action="store_true",
+                        help="split: only shots both cameras saw (no side-only clips)")
+    parser.add_argument("--offset", type=float, help="split: behind time - side time (s), instead of measuring it")
     parser.add_argument("--rim-side", type=parse_point, help="rim center x,y in the side video (pixels)")
     parser.add_argument("--rim-behind", type=parse_point, help="rim center x,y in the behind video (pixels)")
     parser.add_argument("--shooter", help="NBA player name (nba mode)")
     parser.add_argument("--max-shots", type=int, default=40)
+    parser.add_argument("--side-band", action="store_true",
+                        help="video: run YOLO on a band around the rim row of the side video only "
+                             "(a far side camera: the ball is small; same crop as split)")
     parser.add_argument("--decision-time", type=float, default=DECISION_TIME_S)
     parser.add_argument("--classifier", type=Path,
                         help="default: video-trained model for video / trajectories, the NBA model for nba")
     parser.add_argument("--output-dir", type=Path)
     args = parser.parse_args()
 
+    if args.mode == "split":
+        return split(parser, args)
     if args.mode == "nba":
         if not args.shooter:
             parser.error("nba mode needs --shooter")
@@ -158,7 +218,7 @@ def main():
         if args.rim_side is None:
             parser.error("video mode needs --rim-side x,y")
         trajectories = trajectories_from_videos(args.folder, args.rim_side, args.rim_behind,
-                                                output_dir / "trajectories")
+                                                output_dir / "trajectories", side_band=args.side_band)
     elif args.mode == "trajectories":
         trajectories = trajectories_from_csvs(args.folder)
     else:
