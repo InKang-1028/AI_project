@@ -7,10 +7,10 @@
   "backboard": 4,
   "trends_reliable": true,
   "means": {
-    "launch_angle_deg": 54.00015229919228,
-    "entry_angle_deg": 49.71856504856841,
-    "depth": -0.027410641435950733,
-    "lateral": -0.026347151745346922,
+    "launch_angle_deg": 54.000152299192266,
+    "entry_angle_deg": 49.718565048568394,
+    "depth": -0.0274106414359494,
+    "lateral": -0.026347151745346874,
     "apex_height": 4.225846684904571,
     "release_speed": 6.901833866651556
   },
@@ -37,64 +37,64 @@
   "findings": [
     {
       "key": "depth",
-      "title": "\uc55e\ub4a4\ub85c \ud769\uc5b4\uc9d0",
-      "detail": "\ud3c9\uade0\uc801\uc778 \uc29b\uc740 \uad1c\ucc2e\uc9c0\ub9cc(-3 cm), \uc29b\uc758 30%\uac00 \ud655\uc2e4\ud788 \uc9e7\uc74c, 33%\uac00 \ud655\uc2e4\ud788 \uae40 (NBA \uc790\uc720\ud22c \uc804\uccb4: 31%\uac00 \uc131\uacf5 \ubc94\uc704 \ubc16). \ud301: \ucc9c\ucc9c\ud788, \ub9e4\ubc88 \uac19\uc740 \ub8e8\ud2f4\uc73c\ub85c \ub358\uc9c0\uc138\uc694.",
+      "title": "Scattered front/back",
+      "detail": "The typical shot is fine (-3 cm), but 30% of the shots clearly short, 33% clearly long (all NBA free throws: 31% outside the made range). Tip: slow down and use the same routine every time.",
       "gain": 0.35018476582367924,
-      "mean_m": -0.027410641435950733,
+      "mean_m": -0.0274106414359494,
       "positive_share": 0.3,
       "negative_share": 0.3333333333333333
     },
     {
       "key": "lateral",
-      "title": "\uc790\uc8fc \uc624\ub978\ucabd",
-      "detail": "\ud3c9\uade0\uc801\uc778 \uc29b\uc740 \uad1c\ucc2e\uc9c0\ub9cc(-3 cm), \uc29b\uc758 13%\uac00 \ud655\uc2e4\ud788 \uc67c\ucabd, 33%\uac00 \ud655\uc2e4\ud788 \uc624\ub978\ucabd (NBA \uc790\uc720\ud22c \uc804\uccb4: 25%\uac00 \uc131\uacf5 \ubc94\uc704 \ubc16). \ud301: \uc870\uc900\uc744 \uc870\uae08 \uc67c\ucabd\uc73c\ub85c: \ubc1c\ub05d, \ud314\uafc8\uce58, \ud314\ub85c\uc2a4\ub8e8\uac00 \ub9bc\uc744 \ud5a5\ud558\uac8c \ud558\uc138\uc694.",
+      "title": "Often right",
+      "detail": "The typical shot is fine (-3 cm), but 13% of the shots clearly left, 33% clearly right (all NBA free throws: 25% outside the made range). Tip: aim slightly to the left: toes, elbow and follow-through toward the rim.",
       "gain": 0.09004522066211756,
-      "mean_m": -0.026347151745346922,
+      "mean_m": -0.026347151745346874,
       "positive_share": 0.13333333333333333,
       "negative_share": 0.3333333333333333
     },
     {
       "key": "arc",
-      "title": "\uc544\ud06c\uac00 \ub108\ubb34 \ub192\uc74c",
-      "detail": "\ubcf4\ud1b5(\uc911\uc559\uac12) \uc9c4\uc785\uac01 50\u00b0 (\uc131\uacf5\ud55c NBA \uc790\uc720\ud22c: 44~48\u00b0). \uc544\ud06c\uac00 \ub108\ubb34 \ub192\uc73c\uba74 \ud798\uc774 \ub9ce\uc774 \ub4e4\uace0 \uc870\uc808\uc774 \uc5b4\ub835\uc2b5\ub2c8\ub2e4. \ud301: \uc870\uae08\ub9cc \ub0ae\ucd94\uc138\uc694.",
+      "title": "Arc too high",
+      "detail": "Typical (median) entry angle 50\u00b0 (made NBA free throws: 44 to 48\u00b0). A very high arc takes more power and is harder to control. Tip: lower it a little.",
       "gain": 0.004295584468717029,
-      "mean_entry_angle_deg": 49.71856504856841
+      "mean_entry_angle_deg": 49.718565048568394
     },
     {
       "key": "consistency",
-      "title": "\ub9b4\ub9ac\uc2a4\uac00 \uc77c\uc815\ud558\uc9c0 \uc54a\uc74c",
-      "detail": "\ubc1c\uc0ac\uac01 \u00b13.7\u00b0 (NBA \uc120\uc218 \ubcf4\ud1b5 \u00b11.4\u00b0), \ubc1c\uc0ac \uc18d\ub3c4 \u00b10.20 m/s (NBA \uc120\uc218 \ubcf4\ud1b5 \u00b10.11 m/s), \uc55e\ub4a4 \uc704\uce58 \u00b124 cm (NBA \uc120\uc218 \ubcf4\ud1b5 \u00b112 cm). \ud301: \ub9e4\ubc88 \uac19\uc740 \ub8e8\ud2f4\uacfc \ub9ac\ub4ec\uc73c\ub85c \ub358\uc9c0\uc138\uc694.",
+      "title": "Release not consistent",
+      "detail": "Launch angle \u00b13.7\u00b0 (typical NBA shooter \u00b11.4\u00b0), Release speed \u00b10.20 m/s (typical NBA shooter \u00b10.11 m/s), Front/back position \u00b124 cm (typical NBA shooter \u00b112 cm). Tip: same routine and rhythm on every shot.",
       "gain": null
     }
   ],
   "consistency": [
     {
       "quantity": "launch_angle_deg",
-      "label": "\ubc1c\uc0ac\uac01",
+      "label": "Launch angle",
       "std": 3.6537306108234118,
       "nba_std": 1.4311719879430607,
       "ratio": 2.5529640333966457,
-      "grade": "\ud754\ub4e4\ub9bc",
+      "grade": "shaky",
       "unit": "\u00b0",
       "digits": 1
     },
     {
       "quantity": "release_speed",
-      "label": "\ubc1c\uc0ac \uc18d\ub3c4",
-      "std": 0.19747177215095035,
+      "label": "Release speed",
+      "std": 0.1974717721509506,
       "nba_std": 0.10578012789214153,
-      "ratio": 1.8668135129530379,
-      "grade": "\ud754\ub4e4\ub9bc",
+      "ratio": 1.8668135129530403,
+      "grade": "shaky",
       "unit": " m/s",
       "digits": 2
     },
     {
       "quantity": "depth",
-      "label": "\uc55e\ub4a4 \uc704\uce58",
-      "std": 24.48842472673992,
+      "label": "Front/back position",
+      "std": 24.488424726739904,
       "nba_std": 11.756079600611018,
-      "ratio": 2.0830434599530223,
-      "grade": "\ud754\ub4e4\ub9bc",
+      "ratio": 2.083043459953021,
+      "grade": "shaky",
       "unit": " cm",
       "digits": 0
     }
@@ -102,27 +102,27 @@
   "made_vs_missed": [
     {
       "quantity": "launch_angle_deg",
-      "label": "\ubc1c\uc0ac\uac01",
-      "made": 53.879885340373846,
-      "missed": 54.14275812045103,
+      "label": "Launch angle",
+      "made": 53.87988534037383,
+      "missed": 54.142758120451035,
       "unit": "\u00b0",
       "digits": 1,
-      "made_abs": 53.879885340373846,
-      "missed_abs": 54.14275812045103
+      "made_abs": 53.87988534037383,
+      "missed_abs": 54.142758120451035
     },
     {
       "quantity": "release_speed",
-      "label": "\ubc1c\uc0ac \uc18d\ub3c4",
-      "made": 6.8867604704746945,
+      "label": "Release speed",
+      "made": 6.886760470474693,
       "missed": 6.931855460443407,
       "unit": " m/s",
       "digits": 2,
-      "made_abs": 6.8867604704746945,
+      "made_abs": 6.886760470474693,
       "missed_abs": 6.931855460443407
     },
     {
       "quantity": "apex_height",
-      "label": "\ucd5c\uace0\uc810 \ub192\uc774",
+      "label": "Apex height",
       "made": 4.23895276317732,
       "missed": 4.225846684904571,
       "unit": " m",
@@ -132,62 +132,62 @@
     },
     {
       "quantity": "entry_angle_deg",
-      "label": "\uc9c4\uc785\uac01",
-      "made": 49.71856504856841,
+      "label": "Entry angle",
+      "made": 49.718565048568394,
       "missed": 49.72450786604506,
       "unit": "\u00b0",
       "digits": 1,
-      "made_abs": 49.71856504856841,
+      "made_abs": 49.718565048568394,
       "missed_abs": 49.72450786604506
     },
     {
       "quantity": "depth",
-      "label": "\uc55e\ub4a4 (+\uc9e7\uc74c/-\uae40)",
-      "made": -4.195625610818432,
-      "missed": -0.08098601154777896,
+      "label": "Front/back (+short/-long)",
+      "made": -4.195625610818254,
+      "missed": -0.08098601154769014,
       "unit": " cm",
       "digits": 0,
-      "made_abs": 9.51811660460491,
-      "missed_abs": 22.796256244297908
+      "made_abs": 9.51811660460482,
+      "missed_abs": 22.796256244297865
     },
     {
       "quantity": "lateral",
-      "label": "\uc88c\uc6b0 (+\uc67c\ucabd/-\uc624\ub978\ucabd)",
-      "made": 1.2837807033610746,
-      "missed": -8.127491901292906,
+      "label": "Left/right (+left/-right)",
+      "made": 1.2837807033610773,
+      "missed": -8.127491901292903,
       "unit": " cm",
       "digits": 0,
-      "made_abs": 2.6068422179890023,
-      "missed_abs": 14.603779843426896
+      "made_abs": 2.6068422179889965,
+      "missed_abs": 14.603779843426892
     }
   ],
   "trend": [
     {
-      "part": "\ucd08\ubc18",
-      "shots": "shot01~shot10",
+      "part": "early",
+      "shots": "shot01-shot10",
       "made_rate": 0.5,
       "launch_angle_deg": 58.93135408871693,
-      "depth_cm": -1.82330048517938,
+      "depth_cm": -1.823300485179269,
       "abs_depth_cm": 20.098016816964947,
-      "lateral_cm": 3.4898048678139637
+      "lateral_cm": 3.4898048678139544
     },
     {
-      "part": "\uc911\ubc18",
-      "shots": "shot11~shot21",
+      "part": "middle",
+      "shots": "shot11-shot21",
       "made_rate": 0.1,
-      "launch_angle_deg": 53.17325526307375,
+      "launch_angle_deg": 53.17325526307374,
       "depth_cm": 21.453516954602094,
       "abs_depth_cm": 22.97494004630427,
-      "lateral_cm": -5.480926588962763
+      "lateral_cm": -5.480926588962758
     },
     {
-      "part": "\ud6c4\ubc18",
-      "shots": "shot22~shot31",
+      "part": "late",
+      "shots": "shot22-shot31",
       "made_rate": 0.4,
       "launch_angle_deg": 53.15190802768279,
-      "depth_cm": -12.213174983284203,
-      "abs_depth_cm": 12.213174983284203,
-      "lateral_cm": -5.072500672910314
+      "depth_cm": -12.213174983284159,
+      "abs_depth_cm": 12.213174983284159,
+      "lateral_cm": -5.072500672910307
     }
   ]
 }

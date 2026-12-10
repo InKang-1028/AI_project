@@ -1,5 +1,5 @@
 """
-Report figures (Korean labels): where the ball came down, the arcs, the session flow.
+Report figures: where the ball came down, the arcs, the session flow.
 """
 
 from pathlib import Path
@@ -10,16 +10,17 @@ from src.common.constants import RIM_HEIGHT_M
 from src.model.ballistics import evaluate_ballistic, rim_crossing_time
 
 
-FIGURE_TEXT = {"band": "성공한 NBA 자유투 (가운데 50 %)", "made": "성공", "missed": "실패", "unknown": "모름",
-           "lateral_axis": "림 높이에서 좌우 (cm): +왼쪽 / -오른쪽", "not_measured": " - 측정 안 됨",
-           "depth_axis": "림 높이에서 앞뒤 (cm)\n+짧음 / -김", "top_title": "공이 떨어진 위치 (슈터 시점)",
-           "apex_band": "성공한 NBA 자유투의 최고점 (가운데 50 %)", "distance": "림 중심까지 거리 (m)",
-           "height": "높이 (m)", "arcs_title": "내 슛 궤적 (포물선 맞춤)",
-           "flow_depth": "앞뒤 (cm)\n+짧음 / -김", "flow_lateral": "좌우 (cm)\n+왼쪽 / -오른쪽",
-           "flow_x": "슛 순서 (회색 띠: 성공한 NBA 자유투 가운데 50 %)", "flow_title": "세션 흐름: 슛마다 떨어진 위치"}
+FIGURE_TEXT = {"band": "made NBA free throws (middle 50 %)", "made": "made", "missed": "missed", "unknown": "unknown",
+               "lateral_axis": "left/right at rim height (cm): + left / - right", "not_measured": " - not measured",
+               "depth_axis": "front/back at rim height (cm)\n+ short / - long", "top_title": "Where the ball came down (shooter's view)",
+               "apex_band": "apex of made NBA free throws (middle 50 %)", "distance": "distance to rim center (m)",
+               "height": "height (m)", "arcs_title": "My shot arcs (fitted parabola)",
+               "flow_depth": "front/back (cm)\n+ short / - long", "flow_lateral": "left/right (cm)\n+ left / - right",
+               "flow_x": "shot order (gray band: made NBA free throws, middle 50 %)",
+               "flow_title": "Session flow: where each shot came down"}
 
 def plot_report_figures(report, shots, reference, output_dir):
-    """Rim top view, side view of the arcs, session flow (Korean labels). Returns file names."""
+    """Rim top view, side view of the arcs, session flow. Returns file names."""
     import matplotlib
 
     matplotlib.use("Agg")
@@ -29,7 +30,6 @@ def plot_report_figures(report, shots, reference, output_dir):
     from src.common.style import GRID, MADE_COLOR, MISSED_COLOR, TEXT_SECONDARY
 
     text = FIGURE_TEXT
-    use_korean_font(plt)
 
     output_dir = Path(output_dir)
     table = report["shot_table"]
@@ -116,17 +116,3 @@ def plot_report_figures(report, shots, reference, output_dir):
     figure.savefig(output_dir / names[-1], dpi=150)
     plt.close(figure)
     return names
-
-KOREAN_FONTS = ["NanumGothic", "NanumBarunGothic", "AppleGothic", "Apple SD Gothic Neo", "Malgun Gothic",
-                "Noto Sans CJK KR", "Noto Sans KR"]
-
-def use_korean_font(plt):
-    """First installed Korean font for the figure text (Linux / macOS / Windows); the minus sign kept ASCII."""
-    from matplotlib import font_manager
-
-    installed = {font.name for font in font_manager.fontManager.ttflist}
-    for name in KOREAN_FONTS:
-        if name in installed:
-            plt.rcParams["font.family"] = name
-            break
-    plt.rcParams["axes.unicode_minus"] = False

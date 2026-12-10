@@ -40,14 +40,14 @@ class Finding:
     extra: dict = field(default_factory=dict)
 
 def _range_text(percentiles, unit, digits=0):
-    return f"{percentiles['p25']:.{digits}f}~{percentiles['p75']:.{digits}f}{unit}"
+    return f"{percentiles['p25']:.{digits}f} to {percentiles['p75']:.{digits}f}{unit}"
 
 PLACEMENT_TEXT = {
     # quantity: (positive side, negative side, tip for the positive side, tip for the negative side, axis label)
-    "depth": ("짧음", "김", "다리 힘을 조금 더 쓰고, 궤적(아크)은 그대로 유지하세요",
-              "힘을 조금 빼고, 궤적(아크)은 그대로 유지하세요", "앞뒤"),
-    "lateral": ("왼쪽", "오른쪽", "조준을 조금 오른쪽으로: 발끝, 팔꿈치, 팔로스루가 림을 향하게 하세요",
-                "조준을 조금 왼쪽으로: 발끝, 팔꿈치, 팔로스루가 림을 향하게 하세요", "좌우"),
+    "depth": ("short", "long", "use a little more leg drive and keep the same arc",
+              "use a little less power and keep the same arc", "front/back"),
+    "lateral": ("left", "right", "aim slightly to the right: toes, elbow and follow-through toward the rim",
+                "aim slightly to the left: toes, elbow and follow-through toward the rim", "left/right"),
 }
 
 def _placement_findings(values, reference, quantity, force=False):
@@ -69,30 +69,30 @@ def _placement_findings(values, reference, quantity, force=False):
     negative_share = float((values < band["p10"]).mean())
     outside = positive_share + negative_share
     typical = reference["outside_share"][quantity]
-    counts = (f"슛의 {positive_share:.0%}가 확실히 {positive}, {negative_share:.0%}가 확실히 {negative} "
-              f"(NBA 자유투 전체: {typical:.0%}가 성공 범위 밖)")
+    counts = (f"{positive_share:.0%} of the shots clearly {positive}, {negative_share:.0%} clearly {negative} "
+              f"(all NBA free throws: {typical:.0%} outside the made range)")
     extra = {"mean_m": mean, "positive_share": positive_share, "negative_share": negative_share}
-    reference_text = f"성공한 NBA 자유투: {band['p25'] * 100:+.0f}~{band['p75'] * 100:+.0f} cm"
+    reference_text = f"made NBA free throws: {band['p25'] * 100:+.0f} to {band['p75'] * 100:+.0f} cm"
 
     if mean > band["p75"] or mean < band["p25"]:
         side, tip = (positive, tip_positive) if mean > band["p75"] else (negative, tip_negative)
-        title = f"대체로 {side}" if quantity == "depth" else f"{side}으로 치우침"
+        title = f"Mostly {side}" if quantity == "depth" else f"Biased to the {side}"
         return [Finding(quantity, title,
-                        f"보통(중앙값) {abs(mean) * 100:.0f} cm {side} ({axis_label}; {reference_text}). "
-                        f"{counts}. 팁: {tip}.", extra=extra)]
+                        f"Typically (median) {abs(mean) * 100:.0f} cm {side} ({axis_label}; {reference_text}). "
+                        f"{counts}. Tip: {tip}.", extra=extra)]
     if outside >= (typical if force else max(SCATTER_MIN_SHARE, SCATTER_FACTOR * typical)):
         if positive_share >= 2 * negative_share:
-            title, tip = f"자주 {positive}", tip_positive
+            title, tip = f"Often {positive}", tip_positive
         elif negative_share >= 2 * positive_share:
-            title, tip = f"자주 {negative}", tip_negative
+            title, tip = f"Often {negative}", tip_negative
         else:
-            title, tip = f"{axis_label}로 흩어짐", "천천히, 매번 같은 루틴으로 던지세요"
-        return [Finding(quantity, title, f"평균적인 슛은 괜찮지만({mean * 100:+.0f} cm), {counts}. 팁: {tip}.",
+            title, tip = f"Scattered {axis_label}", "slow down and use the same routine every time"
+        return [Finding(quantity, title, f"The typical shot is fine ({mean * 100:+.0f} cm), but {counts}. Tip: {tip}.",
                         extra=extra)]
     return []
 
-SPREAD_LABELS = [("launch_angle_deg", "발사각", "°", 1.0, 1), ("release_speed", "발사 속도", " m/s", 1.0, 2),
-                 ("depth", "앞뒤 위치", " cm", 100.0, 0)]
+SPREAD_LABELS = [("launch_angle_deg", "Launch angle", "°", 1.0, 1), ("release_speed", "Release speed", " m/s", 1.0, 2),
+                 ("depth", "Front/back position", " cm", 100.0, 0)]
 
 def diagnose(shots, reference, gains):
     """Rule-based findings; thresholds come from the NBA reference."""
@@ -111,10 +111,10 @@ def diagnose(shots, reference, gains):
         if mean_entry < band["p25"] or mean_entry > band["p75"]:
             flat = mean_entry < band["p25"]
             findings.append(Finding(
-                "arc", "아크가 너무 낮음" if flat else "아크가 너무 높음",
-                f"보통(중앙값) 진입각 {mean_entry:.0f}° (성공한 NBA 자유투: {_range_text(band, '°')}). "
-                + ("공이 낮게 들어가면 림 입구가 좁게 보입니다. 팁: 조금 더 높게, 위로 밀어 올리세요."
-                   if flat else "아크가 너무 높으면 힘이 많이 들고 조절이 어렵습니다. 팁: 조금만 낮추세요."),
+                "arc", "Arc too flat" if flat else "Arc too high",
+                f"Typical (median) entry angle {mean_entry:.0f}° (made NBA free throws: {_range_text(band, '°')}). "
+                + ("A flat ball sees a smaller opening of the rim. Tip: push the ball a little higher."
+                   if flat else "A very high arc takes more power and is harder to control. Tip: lower it a little."),
                 extra={"mean_entry_angle_deg": float(mean_entry)}))
 
     spread_notes = []
@@ -123,10 +123,10 @@ def diagnose(shots, reference, gains):
         typical = reference["shooter_spread"][quantity]["median_std"]
         if len(values) >= 3 and values.std() > SPREAD_FACTOR * typical:
             spread_notes.append(f"{label} ±{values.std() * scale:.{digits}f}{unit} "
-                                f"(NBA 선수 보통 ±{typical * scale:.{digits}f}{unit})")
+                                f"(typical NBA shooter ±{typical * scale:.{digits}f}{unit})")
     if spread_notes:
-        findings.append(Finding("consistency", "릴리스가 일정하지 않음",
-                                ", ".join(spread_notes) + ". 팁: 매번 같은 루틴과 리듬으로 던지세요."))
+        findings.append(Finding("consistency", "Release not consistent",
+                                ", ".join(spread_notes) + ". Tip: same routine and rhythm on every shot."))
 
     for finding in findings:
         if finding.key in gains:
@@ -137,32 +137,32 @@ def diagnose(shots, reference, gains):
     return findings
 
 def shot_feedback(row, reference):
-    """Short Korean notes for one shot: what was outside the made-NBA range (10-90 %)."""
+    """Short notes for one shot: what was outside the made-NBA range (10-90 %)."""
     targets = reference["made_percentiles"]
     notes = []
     depth = row["depth"]
     if row.get("backboard", False):
-        notes.append("백보드 맞음")
+        notes.append("hit the backboard")
     elif np.isfinite(depth):
         if depth > targets["depth"]["p90"]:
-            notes.append(f"{depth * 100:.0f} cm 짧음")
+            notes.append(f"{depth * 100:.0f} cm short")
         elif depth < targets["depth"]["p10"]:
-            notes.append(f"{-depth * 100:.0f} cm 김")
+            notes.append(f"{-depth * 100:.0f} cm long")
     lateral = row.get("lateral", np.nan)
     if np.isfinite(lateral):
         if lateral > targets["lateral"]["p90"]:
-            notes.append(f"왼쪽 {lateral * 100:.0f} cm")
+            notes.append(f"{lateral * 100:.0f} cm left")
         elif lateral < targets["lateral"]["p10"]:
-            notes.append(f"오른쪽 {-lateral * 100:.0f} cm")
+            notes.append(f"{-lateral * 100:.0f} cm right")
     entry = row["entry_angle_deg"]
     if np.isfinite(entry):
         if entry < targets["entry_angle_deg"]["p10"]:
-            notes.append(f"아크 낮음 ({entry:.0f}°)")
+            notes.append(f"flat arc ({entry:.0f}°)")
         elif entry > targets["entry_angle_deg"]["p90"]:
-            notes.append(f"아크 높음 ({entry:.0f}°)")
+            notes.append(f"high arc ({entry:.0f}°)")
     if row.get("clean", False):
-        notes.insert(0, "클린")
-    return ", ".join(notes) if notes else "좋은 슛 (성공 범위 안)"
+        notes.insert(0, "clean")
+    return ", ".join(notes) if notes else "good shot (inside the made range)"
 
 def consistency_table(table, reference):
     """Session spread (std) of the release vs a typical NBA shooter -> rows for the report."""
@@ -173,15 +173,16 @@ def consistency_table(table, reference):
             continue
         typical = reference["shooter_spread"][quantity]["median_std"]
         ratio = values.std() / typical
-        grade = "좋음" if ratio <= 1.2 else ("보통" if ratio <= SPREAD_FACTOR else "흔들림")
+        grade = "good" if ratio <= 1.2 else ("fair" if ratio <= SPREAD_FACTOR else "shaky")
         rows.append({"quantity": quantity, "label": label, "std": float(values.std() * scale),
                      "nba_std": float(typical * scale), "ratio": float(ratio), "grade": grade,
                      "unit": unit, "digits": digits})
     return rows
 
-COMPARE_QUANTITIES = [("launch_angle_deg", "발사각", "°", 1.0, 1), ("release_speed", "발사 속도", " m/s", 1.0, 2),
-                      ("apex_height", "최고점 높이", " m", 1.0, 2), ("entry_angle_deg", "진입각", "°", 1.0, 1),
-                      ("depth", "앞뒤 (+짧음/-김)", " cm", 100.0, 0), ("lateral", "좌우 (+왼쪽/-오른쪽)", " cm", 100.0, 0)]
+COMPARE_QUANTITIES = [("launch_angle_deg", "Launch angle", "°", 1.0, 1), ("release_speed", "Release speed", " m/s", 1.0, 2),
+                      ("apex_height", "Apex height", " m", 1.0, 2), ("entry_angle_deg", "Entry angle", "°", 1.0, 1),
+                      ("depth", "Front/back (+short/-long)", " cm", 100.0, 0),
+                      ("lateral", "Left/right (+left/-right)", " cm", 100.0, 0)]
 
 MIN_SHOTS_PER_OUTCOME = 3
 
@@ -205,11 +206,11 @@ def session_trend(table, parts=3):
     """Session split in order into early / middle / late: medians and made rate per part."""
     if len(table) < 3 * parts:
         return []
-    names = ["초반", "중반", "후반"] if parts == 3 else [f"{i + 1}구간" for i in range(parts)]
+    names = ["early", "middle", "late"] if parts == 3 else [f"part {i + 1}" for i in range(parts)]
     rows = []
     for name, part in zip(names, np.array_split(table.reset_index(drop=True), parts)):
         known = part[part["made"] >= 0]
-        rows.append({"part": name, "shots": f"{part['shot_id'].iloc[0]}~{part['shot_id'].iloc[-1]}",
+        rows.append({"part": name, "shots": f"{part['shot_id'].iloc[0]}-{part['shot_id'].iloc[-1]}",
                      "made_rate": float((known["made"] == 1).mean()) if len(known) else float("nan"),
                      "launch_angle_deg": float(part["launch_angle_deg"].median()),
                      "depth_cm": float(part["depth"].median() * 100),

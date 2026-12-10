@@ -13,7 +13,7 @@ Steps (settings in setting.yaml):
                session flow, per-shot feedback (result/report.txt + figures)
 
 Output (result/):
-    report.txt            shooting report (Korean)
+    report.txt            shooting report
     report.json           every number of the report
     shots.csv             one row per shot
     rim_top_view.png, arcs_side_view.png, session_flow.png
@@ -55,7 +55,7 @@ def load_settings(path):
     behind = settings["input"].get("behind")
     settings["behind_video"] = folder / behind if behind and (folder / behind).exists() else None
     outcomes = settings["input"].get("outcomes")
-    settings["outcomes_file"] = resolve(outcomes) if outcomes else None
+    settings["outcomes_file"] = folder / outcomes if outcomes else None      # next to the videos
     settings["output_dir"] = resolve(settings["output"]["folder"])
     settings["analysis"]["classifier"] = resolve(settings["analysis"]["classifier"])
     settings["analysis"]["ball_detector"] = resolve(settings["analysis"]["ball_detector"])

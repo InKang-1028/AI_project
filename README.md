@@ -49,24 +49,68 @@ Experiments (all in `experiments/`):
 
 ## Quick start
 
+**1. Get the code and the environment**
 ```bash
-# Python 3.10-3.12; install PyTorch for your machine first (https://pytorch.org)
+git clone https://github.com/InKang-1028/AI_project.git
+cd AI_project
+conda create -n swish python=3.12 -y
+conda activate swish
+# PyTorch for your machine first (CUDA or CPU): https://pytorch.org/get-started/locally/
+pip install torch
 pip install -r requirements.txt
 ```
+The fine-tuned ball detector (`weights/ball_yolo11m_ft.pt`, 39 MB), the classifier
+(`models/arrival_classifier.joblib`) and the NBA reference (`models/shooting_reference.json`) are in the
+repository: nothing else has to be downloaded to run the program.
 
-**Full run on your own session (two whole-session videos -> shooting report):**
+**2. Run the demo (in the repository)**
+
+`input/demo/` holds 5 shots of our session (3 made, 2 missed; 38 s, 39 MB): the program's own shot
+clips of shot21, 22, 23, 26 and 27, joined without re-encoding, with their outcomes in `outcomes.csv`.
+Point the input to it in `setting.yaml` and run:
+```yaml
+input:
+  folder: input/demo
+```
+```bash
+python3 run_model.py
+```
+
+**3. Run on a full session / your own videos**
 ```bash
 # put the videos in input/: side.mp4 (side camera), behind.mp4 (behind the shooter, optional)
+# setting.yaml: input: folder: input
 python3 run_model.py
 ```
 Every setting is in `setting.yaml` (input files, rim position, split, analysis, output folder).
-Output in `result/`: `report.txt` (shooting report, Korean), figures, `shots.csv`, the clips of each shot
-and `rim_check_<view>.jpg` (the rim position used, on a pixel grid). For a new camera set-up, set
-`rim: side: null` (and `behind: null`), run once, read the rim center from `result/rim_check_*.jpg`
-and put it into `setting.yaml`. Needs the fine-tuned ball detector `weights/ball_yolo11m_ft.pt`
-(`scripts/finetune_yolo.py`) and the classifier `models/arrival_classifier.joblib`.
+Output in `result/` (our full session is committed there as the expected result: `report.txt`,
+figures, `shots.csv`, `trajectories/`). For a new camera set-up, set `rim: side: null`
+(and `behind: null`), run once, read the rim center from `result/rim_check_*.jpg` and put it into
+`setting.yaml`.
 
-Recording guide: [`input/README.md`](input/README.md).
+`outcomes.csv` (optional, next to the videos) holds the real result of each shot, clip names as
+`run_model.py` makes them (`clip,made` with made = 1 / 0); without it the outcome seen in the video is used.
+
+**Recording guide**
+- Two phones on tripods, fast shutter (bright light) against motion blur; 30 or 60 fps, portrait or landscape.
+- **Side camera**: beside the lane, the whole flight from the hand to the rim in view.
+- **Behind camera** (optional, gives left/right): behind the shooter, slightly to one side, rim in view.
+- Start both recordings before the first shot and keep them running; `run_model.py` cuts the shots.
+- **Dribble once or twice before each shot**: the floor bounce synchronizes the two videos.
+- Fix the tripods firmly: a sagging camera moves the rim in the picture (tracked, but a still camera
+  is more accurate). Give the rim position as seen in the middle of each video.
+
+**Hardware and run time**
+
+| One NVIDIA A100 GPU, 6 CPU cores | Our session (34 shots, 7 min of video) |
+|---|---|
+| Run time | about 20 min |
+
+Most of the time is video decoding, YOLO and re-encoding the clips (ffmpeg on the CPU). Ball detections
+are cached in `.cache/detections`, so changing the analysis settings and running again is faster.
+
+A CUDA GPU is recommended (YOLO11m at 1280 px); a CPU works but is many times slower.
+Disk: about 2 GB for a full session (videos + clips). Tested on Ubuntu with Python 3.12.
 
 **Rebuild the data, models and experiments:**
 ```bash
@@ -118,10 +162,11 @@ src/
   model/    arrival classifier, ballistic fit, baselines, video-like noise, E1-E4 plots
   video/    ball detector (YOLO11), shot splitter, camera sync, rim tracking, calibration,
             clip -> 3-D trajectory (clip_analysis), folder of clips -> trajectories (session)
-  report/   measure -> NBA reference -> what-if -> diagnose -> Korean text + figures
+  report/   measure -> NBA reference -> what-if -> diagnose -> text report + figures
 scripts/               data download, dataset build, training, experiments (E1-E4, E6), presentation figures
 models/                arrival_classifier.joblib, shooting_reference.json
-input/                 side.mp4, behind.mp4 (session videos, not committed), outcomes.csv, recording guide
+input/                 side.mp4, behind.mp4 (full session, not committed), outcomes.csv, recording guide,
+                       demo/ (5 shots of the session: side.mp4, behind.mp4, outcomes.csv)
 result/                run_model.py output only (session1: report.txt, figures, shots.csv, clips/, trajectories/)
 experiments/           experiment tables and figures (E1-E4, E6, YOLO fine-tuning curves)
 data/                  training data, downloaded by scripts (NBA SportVU, Roboflow; not committed)
@@ -129,12 +174,20 @@ data/                  training data, downloaded by scripts (NBA SportVU, Robofl
 
 ## Data, weights and licenses
 
-- **NBA SportVU tracking + play-by-play** (2015-16): downloaded by `scripts/download_sportvu.py` from
-  the public `sealneaward/nba-movement-data` repository; not redistributed here.
-- **Fine-tuning data**: Roboflow "Basketball ball segments from shooting videos" (1,000 frames, one gym,
-  one player), split by video for training. Check the dataset's license before redistributing the
-  fine-tuned weights; `weights/ball_yolo11m_ft.pt` is committed (`scripts/finetune_yolo.py` rebuilds it).
-- **Ultralytics YOLO11** is AGPL-3.0.
+Everything below is open data or open-source; nothing is redistributed except our own videos and weights.
+
+| Data / model | Where from | How we got it | Used for |
+|---|---|---|---|
+| NBA SportVU ball tracking, 2015-16 season (100 games, 25 fps, 3-D ball position) | GitHub [`sealneaward/nba-movement-data`](https://github.com/sealneaward/nba-movement-data) (`data/*.7z`), a mirror of the public SportVU release | `python scripts/download_sportvu.py --num-games 100`: downloads each game's `.7z`, keeps only the ball track (Parquet in `data/processed/ball_tracks/`) | training and evaluating the arrival classifier (E1-E4), NBA reference ranges |
+| NBA play-by-play (stats.nba.com format) of the same games | same repository (`data/events/<game_id>.csv`) | downloaded by the same script | free-throw events and made / missed labels |
+| Roboflow "Basketball Ball Segments From Shooting Videos" v1 (1,000 images, class `Ball-Basketball`) | Roboflow Universe | exported on 2026-12-07 in "YOLOv8" format with a free Roboflow account, unzipped to `data/roboflow/` | fine-tuning YOLO11m (`scripts/finetune_yolo.py`, re-split by video) and E6 |
+| YOLO11m COCO-pretrained weights (`yolo11m.pt`) | [Ultralytics](https://github.com/ultralytics/ultralytics) | downloaded automatically by Ultralytics on first use | starting point of the fine-tuning |
+| Our session videos (side + behind phone, 34 shots) | recorded by us | - | testing the whole program (`result/`) |
+
+Licenses: Ultralytics YOLO11 is AGPL-3.0. The NBA tracking data is used for research / education only
+and is not redistributed here (the scripts download it). Check the Roboflow dataset's license on its
+page before redistributing the fine-tuned weights `weights/ball_yolo11m_ft.pt` (committed;
+`scripts/finetune_yolo.py` rebuilds them).
 
 ## Limitations
 

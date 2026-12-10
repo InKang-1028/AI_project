@@ -17,7 +17,7 @@ Writes (16:9-friendly PNG/JPG):
     s7_rim_ruler.jpg            rim ellipse fitted in both views (rim = 45.7 cm ruler)
     s7_measurement_steps.png    AUC / accuracy after each measurement fix (arrival model)
     s7_probability_by_outcome.png  P(made) per shot, made vs. missed shots
-    s7_report_rim_top_view.png, s7_report_arcs_side_view.png   session report figures (English labels)
+    s7_report_rim_top_view.png, s7_report_arcs_side_view.png   session report figures (copied from result/)
     s9_session_flow.png         where each shot came down, in shooting order (English)
 """
 
@@ -356,48 +356,16 @@ def copies():
             shutil.copy(REPO / "experiments" / source, OUT / target)
 
 
-def report_figures_english():
-    """s7_report_*.png: the report figures of result/ with English labels (the program's own are Korean)."""
-    import tempfile
-
-    from src.common.trajectory import Trajectory
-    from src.model.arrival import ArrivalClassifier
-    from src.report import figures, to_shot
-    from src.report.diagnose import make_report
-    from src.report.reference import load_reference
-
-    english = {"band": "made NBA free throws (middle 50 %)", "made": "made", "missed": "missed", "unknown": "unknown",
-               "lateral_axis": "left/right at rim height (cm): + left / - right", "not_measured": " - not measured",
-               "depth_axis": "front/back at rim height (cm)\n+ short / - long", "top_title": "Where the ball came down (shooter's view)",
-               "apex_band": "apex of made NBA free throws (middle 50 %)", "distance": "distance to rim center (m)",
-               "height": "height (m)", "arcs_title": "My shot arcs (fitted parabola)",
-               "flow_depth": "front/back (cm)\n+ short / - long", "flow_lateral": "left/right (cm)\n+ left / - right",
-               "flow_x": "shot order (gray band: made NBA free throws, middle 50 %)", "flow_title": "Session flow"}
-    assert set(english) == set(figures.FIGURE_TEXT)
-    made = pd.read_csv(REPORT / "shots.csv").set_index("shot_id")["made"]
-    classifier = ArrivalClassifier.load()
-    shots = []
-    for path in sorted((REPORT / "trajectories").glob("*.csv")):
-        if path.stem in made.index:
-            trajectory = Trajectory.from_frame(pd.read_csv(path), made=int(made[path.stem]), shot_id=path.stem)
-            shots.append(to_shot(trajectory, classifier))
-    reference = load_reference()
-    report = make_report(shots, classifier, reference)
-    korean, figures.FIGURE_TEXT = figures.FIGURE_TEXT, english
-    figures.use_korean_font = lambda plt: None           # English labels: the default font is fine
-    try:
-        with tempfile.TemporaryDirectory() as folder:
-            figures.plot_report_figures(report, shots, reference, Path(folder))
-            for name in ("rim_top_view.png", "arcs_side_view.png"):
-                shutil.copy(Path(folder) / name, OUT / f"s7_report_{name}")
-    finally:
-        figures.FIGURE_TEXT = korean
+def report_figures():
+    """s7_report_*.png: the report figures run_model.py wrote into result/."""
+    for name in ("rim_top_view.png", "arcs_side_view.png"):
+        shutil.copy(REPORT / name, OUT / f"s7_report_{name}")
 
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     for step in (copies, title_still, two_views, sync_strip, physics_fit, measurement_steps,
-                 probability_by_outcome, session_flow, report_figures_english, rim_ruler, camera_drift, detection_zoom):
+                 probability_by_outcome, session_flow, report_figures, rim_ruler, camera_drift, detection_zoom):
         print(step.__name__)
         try:
             step()
